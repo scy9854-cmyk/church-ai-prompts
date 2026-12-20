@@ -44,7 +44,7 @@
 |---|---|---|---|---|---|---|
 | [예배 자막](slides/worship-subtitles/) | 예배 순서만 적으면 자막 원고가 나오게 하고 싶다(처음 세팅·자막 바 디자인·찬양 배경은 폴더 안 「더보기」) | ProPresenter(없어도 원고까지는 됨), 클로드 코드 | 없음 | 보통 | 검증됨 | 제작 예정 |
 | [예배 PPT(주보 사진·설교 원고)](slides/worship-ppt/) | 주보 한 장으로 예배 PPT 100여 장을 만든다 | PowerPoint, 교회가 가진 찬송가·교독문 파일 | 없음 | 보통 | 검증됨 | 제작 예정 |
-| [찬양 콘티 → 자막·송폼](slides/songsheet-subtitles/) | 콘티 PDF 한 장으로 찬양 자막 원고와 송폼을 만든다 | 콘티 PDF, 클로드 코드 또는 claude.ai 웹, (넣기까지 하려면 ProPresenter) | 없음 | 보통 | 검증됨 | 제작 예정 |
+| [찬양 콘티 → 자막·송폼](slides/songsheet-subtitles/) | 콘티 PDF 한 장으로 찬양 자막 원고와 송폼을 만든다 | 콘티 PDF, 클로드 코드 또는 claude.ai 웹, (넣기까지 하려면 ProPresenter) | 없음 | 보통 | 검증됨 | [영상](https://youtu.be/T2KkCbZ31xY) |
 | [성경 구절 자막·검증](slides/verse-subtitle-check/) | 틀린 장절·찬송가 오타·빠진 순서를 미리 잡는다 | 설교 원고, 예배 순서표 | 없음 | 쉬움 | 초안 | 제작 예정 |
 | [예배 전 점검](slides/preflight-check/) | AI가 만든 자막·영상의 사고를 예배 전 5분에 막는다 | 점검표 한 장, 송출 컴퓨터 | 없음 | 쉬움 | 검증됨 | 제작 예정 |
 | [NotebookLM 설교 슬라이드](slides/notebooklm-sermon-slides/) | 설교 원고로 예배 화면용 슬라이드를 만든다 | 구글 계정, NotebookLM, 제미나이 | 웹(사람이) | 쉬움 | 검증됨 | 제작 예정 |
