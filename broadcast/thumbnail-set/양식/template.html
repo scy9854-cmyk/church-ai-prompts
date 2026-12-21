@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>thumbnail-set</title>
+<!--
+  예배 썸네일 양식(1920x1080). 인터넷·유료 글꼴·다른 프로그램 없이 크롬만으로 돌아간다.
+  ?k=dawn     썸네일 한 장
+  ?sheet=1    만든 것 전부 한눈에(1920x1080)
+  ?phone=1    휴대폰 목록 크기로 줄여 보기(1920x1080)
+  ?list=1     만들 파일 목록과 제목 검사(make.sh / make.ps1이 읽는다)
+  같은 폴더의 defaults.js, settings.js, week.js를 읽는다.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #fff; }
+  body { font-family: var(--font); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+  .card { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: #fff; }
+  .abs { position: absolute; }
+  .tag { left: 108px; top: 104px; font-size: 56px; font-weight: 800; padding: 12px 34px 14px; border-radius: 16px; background: rgba(0,0,0,.26); transform: skewX(-9deg); transform-origin: left bottom; white-space: nowrap; letter-spacing: -1px; }
+  .title { left: 108px; top: 250px; font-weight: 800; line-height: 1.17; letter-spacing: -.035em; white-space: nowrap; text-shadow: 0 5px 18px rgba(0,0,0,.28); }
+  .info { left: 112px; bottom: 92px; font-size: 78px; font-weight: 700; line-height: 1.42; letter-spacing: -.02em; white-space: nowrap; text-shadow: 0 3px 12px rgba(0,0,0,.3); }
+  .info div { display: flex; align-items: center; gap: 24px; }
+  .info small { font-size: 44px; font-weight: 600; opacity: .92; }
+  .brand { display: flex; align-items: center; gap: 16px; font-size: 48px; font-weight: 800; white-space: nowrap; text-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .brand img { height: 66px; max-width: 200px; object-fit: contain; }
+  #list { white-space: pre; font-size: 20px; }
+</style></head>
+<body>
+<script src="defaults.js"></script><script src="settings.js"></script><script src="week.js"></script>
+<script>
+(function () {
+  var D = window.DEFAULTS, S = window.SETTINGS || {}, W = window.WEEK || {}, Q = new URLSearchParams(location.search);
+  // 맥은 Apple SD 산돌고딕 Neo, 윈도우는 맑은 고딕이 이미 들어 있다. settings.js의 font로 바꿀 수 있다.
+  document.documentElement.style.setProperty("--font", (S.font ? "'" + S.font + "'," : "") + "'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif");
+  var SERIF = "'AppleMyungjo','Nanum Myeongjo','Batang',serif", BIG = "'Impact','Arial Black',sans-serif";
+  var esc = function (s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+  var svc = function (k) { return Object.assign({}, D.services[k] || { name: k, tag: k, type: "sermon", colors: ["#1f2937", "#475569", "#94a3b8"], motif: "rings" }, (S.services || {})[k] || {}); };
+  var keys = (S.use || D.order).filter(function (k) { return (W.items || {})[k]; });
+
+  /* 글자 폭 재기 → 최대 두 줄, 넘치면 글자를 줄인다 */
+  var cv = document.createElement("canvas").getContext("2d");
+  function width(t, px, w, fam, ls) { cv.font = w + " " + px + "px " + fam; return cv.measureText(t).width + t.length * px * ls; }
+  function fit(text, max, start, min, weight, fam, ls) {
+    var manual = String(text).split(/\s*\/\s*/), opts = [];
+    if (manual.length > 1) opts = [manual.slice(0, 1).concat(manual.slice(1).join(" "))];
+    else {
+      opts.push([text]);
+      var ws = String(text).split(/\s+/);
+      for (var i = 1; i < ws.length; i++) opts.push([ws.slice(0, i).join(" "), ws.slice(i).join(" ")]);
+    }
+    for (var px = start; px >= min; px -= 2) {
+      var ok = opts.filter(function (o) { return o.every(function (l) { return width(l, px, weight, fam, ls) <= max; }); });
+      if (ok.length) {
+        ok.sort(function (a, b) { return a.length - b.length || Math.abs(width(a[0], px, weight, fam, ls) - width(a[1] || "", px, weight, fam, ls)) - Math.abs(width(b[0], px, weight, fam, ls) - width(b[1] || "", px, weight, fam, ls)); });
+        return { lines: ok[0], px: px, small: px < start, over: false };
+      }
+    }
+    return { lines: opts[opts.length > 1 ? Math.floor(opts.length / 2) : 0], px: min, small: true, over: true };
+  }
+  var FAM = getComputedStyle(document.documentElement).getPropertyValue("--font");
+  function titleFit(k) {
+    var s = svc(k), it = W.items[k], z = (S.titleScale || 1) * (s.titleScale || 1);
+    if (s.type === "choir") return fit(it.title || "", 1500, Math.round(190 * z), 90, 400, SERIF, .02);
+    if (s.type === "praise") return { lines: [], px: 0 };
+    return fit(it.title || it.ref || "", photoOf(k) ? 1130 : 1290, Math.round(152 * z), 84, 800, FAM, -.035);
+  }
+  function photoOf(k) { var it = W.items[k]; return it.photo || (S.photos || {})[it.speaker] || ""; }
+
+  /* ── 사진이 없을 때 오른쪽을 채우는 무늬 ── */
+  function motif(n) {
+    var o = "", i, a, cx = 1560, cy = 640;
+    if (n === "rays") {
+      for (i = 0; i < 13; i++) { a = Math.PI * (1 + i / 13); var b = a + Math.PI / 13 * .78, P = function (r, t) { return (cx + r * Math.cos(t)).toFixed(1) + " " + (820 + r * Math.sin(t)).toFixed(1); };
+        o += '<path d="M' + P(240, a) + " L" + P(690, a) + " A690 690 0 0 1 " + P(690, b) + " L" + P(240, b) + ' A240 240 0 0 0 ' + P(240, a) + 'Z"/>'; }
+      o += '<path d="M' + (cx - 14) + ' 640h28v66h66v28h-66v120h-28v-120h-66v-28h66z"/><rect x="' + (cx - 690) + '" y="880" width="1380" height="10"/><rect x="' + (cx - 560) + '" y="930" width="1120" height="8"/><rect x="' + (cx - 420) + '" y="975" width="840" height="6"/>';
+    } else if (n === "rings") {
+      for (i = 0; i < 6; i++) o += '<circle cx="1640" cy="620" r="' + (120 + i * 105) + '" fill="none" stroke="#fff" stroke-width="' + (34 - i * 4) + '"/>';
+    } else if (n === "stars") {
+      var pts = [[1300, 210, 46], [1540, 330, 90], [1760, 180, 56], [1390, 560, 60], [1690, 620, 130], [1500, 850, 50], [1810, 890, 70], [1250, 800, 30], [1840, 430, 30], [1420, 130, 22]];
+      pts.forEach(function (p) { var r = p[2]; o += '<path d="M' + p[0] + " " + (p[1] - r) + " Q" + (p[0] + r * .12) + " " + (p[1] - r * .12) + " " + (p[0] + r) + " " + p[1] + " Q" + (p[0] + r * .12) + " " + (p[1] + r * .12) + " " + p[0] + " " + (p[1] + r) + " Q" + (p[0] - r * .12) + " " + (p[1] + r * .12) + " " + (p[0] - r) + " " + p[1] + " Q" + (p[0] - r * .12) + " " + (p[1] - r * .12) + " " + p[0] + " " + (p[1] - r) + 'Z"/>'; });
+      o += '<circle cx="1560" cy="600" r="430" fill="none" stroke="#fff" stroke-width="5"/><circle cx="1560" cy="600" r="330" fill="none" stroke="#fff" stroke-width="3"/>';
+    } else if (n === "window") {
+      o += '<path fill="none" stroke="#fff" stroke-width="26" d="M1290 1100V560a290 290 0 0 1 580 0v540M1580 270v830M1290 620h580M1290 860h580"/><path fill="none" stroke="#fff" stroke-width="10" d="M1230 1100V560a350 350 0 0 1 700 0"/>';
+    } else if (n === "waves") {
+      for (i = 0; i < 7; i++) o += '<path fill="none" stroke="#fff" stroke-width="' + (30 - i * 3) + '" d="M1120 ' + (980 - i * 125) + ' q110 -110 220 0 t220 0 t220 0 t220 0"/>';
+    } else {
+      o += '<circle cx="1600" cy="600" r="210"/>';
+      for (i = 0; i < 20; i++) o += '<rect x="1588" y="' + (i % 2 ? 190 : 120) + '" width="24" height="' + (i % 2 ? 130 : 200) + '" rx="12" transform="rotate(' + i * 18 + ' 1600 600)"/>';
+    }
+    return '<svg class="abs" style="left:0;top:0;opacity:.2;-webkit-mask-image:linear-gradient(90deg,transparent 52%,#000 78%)" width="1920" height="1080" fill="#fff">' + o + "</svg>";
+  }
+  /* 찬양팀·성가대 사진이 없을 때: 사람 모양 그림 */
+  function person(x, y, s, extra) { return '<g transform="translate(' + x + " " + y + ") scale(" + s + ')"><circle cx="0" cy="-330" r="58"/><path d="M-26 -290h52v40h-52z"/><path d="M-120 60V-160q0-96 96-100h48q96 4 96 100V60z"/>' + (extra || "") + "</g>"; }
+  function band() {
+    // 팔을 든 사람, 마이크를 든 사람, 기타 치는 사람
+    var body = '<circle cx="0" cy="-520" r="52"/><path d="M-22 -480h44v50h-44z"/><path d="M-92 80L-84 -360q4-72 76-76h16q72 4 76 76L92 80z"/>',
+      arm = function (d) { return '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>'; },
+      up = body + arm("M-66 -385L-150 -500L-140 -650") + arm("M66 -385L150 -500L140 -650"),
+      mic = body + arm("M70 -385L150 -270L62 -400") + '<path d="M58 -404L34 -462" stroke="#fff" stroke-width="18"/><circle cx="32" cy="-470" r="17"/>' + arm("M-70 -385L-122 -240L-104 -110"),
+      gtr = body + arm("M-70 -385L-150 -230L-40 -170") + arm("M70 -385L170 -270L190 -300") + '<g transform="rotate(-24)"><g fill="#000" fill-opacity=".5"><ellipse cx="10" cy="-150" rx="72" ry="66"/><ellipse cx="96" cy="-150" rx="54" ry="50"/><rect x="120" y="-162" width="200" height="22"/><rect x="316" y="-170" width="48" height="38" rx="8"/></g><circle cx="66" cy="-150" r="22"/></g>',
+      at = function (x, y, z, o, g) { return '<g opacity="' + o + '" transform="translate(' + x + " " + y + ") scale(" + z + ')">' + g + "</g>"; };
+    return '<svg class="abs" style="left:0;top:0;opacity:.42" width="1920" height="1080" fill="#fff">' + at(1120, 1090, .95, .75, mic) + at(1745, 1090, .98, .75, up) + at(1430, 1130, 1.18, 1, gtr) + "</svg>";
+  }
+  function choirRows() {
+    var o = "", r, i; for (r = 0; r < 3; r++) { o += '<g opacity="' + (.45 + r * .25) + '">'; for (i = 0; i < 13 - r; i++) o += person(130 + r * 70 + i * 140, 830 + r * 120, .62); o += "</g>"; }
+    return '<svg class="abs" style="left:0;top:0;opacity:.17" width="1920" height="1080" fill="#fff">' + o + "</svg>";
+  }
+  var ICON = { book: '<path d="M4 7h9a6 6 0 0 1 6 5v18a6 6 0 0 0-6-4H4zM34 7h-9a6 6 0 0 0-6 5v18a6 6 0 0 1 6-4h9z"/>', mic: '<rect x="13" y="3" width="12" height="20" rx="6"/><path d="M7 17a12 12 0 0 0 24 0M19 29v6"/>', cal: '<rect x="4" y="7" width="30" height="27" rx="4"/><path d="M4 15h30M12 3v8M26 3v8"/>' };
+  function icon(n) { return '<svg width="66" height="66" viewBox="0 0 38 38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + "</svg>"; }
+  function brand(style) { return '<div class="abs brand" style="' + style + '">' + (S.logo ? '<img src="' + esc(S.logo) + '">' : "") + esc(S.church) + "</div>"; }
+
+  function card(k) {
+    var s = svc(k), it = W.items[k], c = s.colors, bg = "linear-gradient(120deg," + c[0] + " 0%," + c[1] + " 55%," + c[2] + " 100%)", h = "", t = titleFit(k), ph = photoOf(k);
+    if (s.type === "sermon") {
+      h += '<div class="abs" style="inset:0;background:radial-gradient(900px 800px at 82% 30%,rgba(255,255,255,.16),transparent 70%),linear-gradient(90deg,rgba(0,0,0,.12),transparent 60%)"></div>' + motif(s.motif);
+      if (ph) h += /\.jpe?g$/i.test(ph)
+        // 배경이 있는 사진(jpg)은 둥근 액자, 배경을 뺀 사진(png)은 그대로 세운다
+        ? '<div class="abs" style="right:96px;top:216px;width:650px;height:650px;border-radius:50%;border:14px solid rgba(255,255,255,.85);background:url(\'' + esc(ph) + '\') 50% 20%/cover;box-shadow:0 24px 60px rgba(0,0,0,.3)"></div>'
+        : '<img class="abs" src="' + esc(ph) + '" style="right:40px;bottom:0;height:940px;max-width:800px;object-fit:contain;object-position:100% 100%;filter:drop-shadow(0 14px 30px rgba(0,0,0,.28))">';
+      h += '<div class="abs tag">' + esc([S.church, it.tag || s.tag].filter(Boolean).join(" ")) + "</div>";
+      h += '<div class="abs title" style="font-size:' + t.px + "px;color:" + (s.titleColor || "#fff") + '">' + t.lines.map(esc).join("<br>") + "</div>";
+      var rows = [];
+      if (it.title && it.ref) rows.push(["book", it.ref]);
+      if (it.date && !(it.title && it.ref)) rows.push(["cal", it.date]);
+      if (it.speaker) rows.push(["mic", it.speaker, it.from]);
+      h += '<div class="abs info" style="font-size:' + Math.round(78 * (S.infoScale || 1)) + 'px">' + rows.map(function (r) { return "<div>" + icon(r[0]) + "<span>" + esc(r[1]) + (r[2] ? " <small>" + esc(r[2]) + "</small>" : "") + "</span></div>"; }).join("") + "</div>";
+    } else {
+      if (it.photo) h += '<img class="abs" src="' + esc(it.photo) + '" style="inset:0;width:100%;height:100%;object-fit:cover"><div class="abs" style="inset:0;opacity:.72;background:' + bg + '"></div>';
+      else h += s.type === "choir" ? choirRows() : band();
+      h += '<div class="abs" style="inset:0;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.05) 70%)"></div>' + brand("right:96px;top:88px");
+      if (s.type === "choir") {
+        h += '<div class="abs" style="left:108px;top:92px;font-size:52px;font-weight:700">' + esc(it.date) + "</div>";
+        h += '<div class="abs" style="left:0;right:0;top:280px;text-align:center"><svg width="220" height="70" fill="#fff">' + [14, 26, 44, 30, 60, 40, 66, 40, 60, 30, 44, 26, 14].map(function (v, i) { return '<rect x="' + (8 + i * 16) + '" y="' + (35 - v / 2) + '" width="6" height="' + v + '" rx="3"/>'; }).join("") + "</svg></div>";
+        h += '<div class="abs" style="left:0;right:0;top:' + (t.lines.length > 1 ? 360 : 410) + "px;text-align:center;font-family:" + SERIF + ";font-size:" + t.px + 'px;line-height:1.2;letter-spacing:.02em;-webkit-text-stroke:3px #fff;text-shadow:0 6px 24px rgba(0,0,0,.4);white-space:nowrap">' + t.lines.map(esc).join("<br>") + "</div>";
+        h += '<div class="abs" style="left:660px;right:660px;bottom:290px;height:3px;background:rgba(255,255,255,.6)"></div><div class="abs" style="left:0;right:0;bottom:178px;text-align:center;font-size:74px;font-weight:700">' + esc(it.team || s.tag) + "</div>";
+      } else {
+        h += '<div class="abs" style="left:110px;top:92px;font-size:52px;font-weight:700;text-shadow:0 3px 10px rgba(0,0,0,.35)">' + esc([it.date, it.tag || s.tag].filter(Boolean).join("  |  ")) + "</div>";
+        h += '<div class="abs" style="left:106px;top:168px;font-family:' + BIG + ';font-size:168px;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;text-shadow:0 5px 18px rgba(0,0,0,.28)">' + esc(it.big || s.big) + "</div>";
+        var songs = (it.songs || []).slice(0, 4), z = (S.titleScale || 1) * (s.titleScale || 1), s0 = Math.round((songs.length > 3 ? 84 : 100) * z), sp = Math.min.apply(null, songs.map(function (x) { return fit(String(x).replace(/\//g, " ").replace(/ /g, " "), 960, s0, 60, 800, FAM, -.03).px; }).concat(s0));
+        h += '<div class="abs" style="left:110px;bottom:92px;font-size:' + sp + 'px;font-weight:800;line-height:1.3;letter-spacing:-.03em;white-space:nowrap;text-shadow:0 4px 16px rgba(0,0,0,.4)">' + songs.map(esc).join("<br>") + "</div>";
+      }
+    }
+    return '<div class="card" style="background:' + bg + '">' + h + "</div>";
+  }
+
+  function mini(k, x, y, w) { return '<div class="abs" style="left:' + x + "px;top:" + y + "px;width:" + w + "px;height:" + w * 9 / 16 + 'px;overflow:hidden;border-radius:' + Math.max(6, w / 48) + 'px"><div style="transform:scale(' + w / 1920 + ');transform-origin:0 0">' + card(k) + "</div></div>"; }
+  var out = "";
+  if (Q.get("k")) out = keys.indexOf(Q.get("k")) >= 0 ? card(Q.get("k")) : "";
+  else if (Q.get("list")) {
+    out = '<div id="list">@@_|' + String(W.week || "견본").replace(/[\\/:*?"<>|@]/g, "-") + "|@@\n" + keys.map(function (k, i) {
+      var t = titleFit(k), it = W.items[k], n = [];
+      if (t.over) n.push("제목이 너무 길어 넘칠 수 있음 - 줄여 주세요"); else if (t.small) n.push("제목이 길어 글자를 줄임(" + t.px + "px)");
+      if (svc(k).type === "sermon" && !it.speaker) n.push("설교자 빈칸");
+      if (svc(k).type === "sermon" && !photoOf(k)) n.push("사진 없음 → 무늬");
+      return "@@" + k + "|" + ("0" + (i + 1)).slice(-2) + "_" + svc(k).name + "|" + (n.join(", ") || "좋음") + "@@";
+    }).join("\n") + "</div>";
+  } else if (Q.get("phone")) {
+    out = '<div class="abs" style="inset:0;background:#fff;color:#111"><div class="abs" style="left:0;right:0;top:170px;text-align:center;font-size:44px;font-weight:800">휴대폰 목록 크기로 줄여 본 모습 — 제목이 읽히나요?</div>' + keys.map(function (k, i) { return mini(k, 668 + (i % 3) * 208, 320 + Math.floor(i / 3) * 150, 168); }).join("") + "</div>";
+  } else {
+    var n = keys.length, col = n > 4 ? 3 : 2, w = col === 3 ? 600 : 900, rowsN = Math.ceil(n / col), top = (1080 - rowsN * (w * 9 / 16 + 16) + 16) / 2;
+    out = '<div class="abs" style="inset:0;background:#fff">' + keys.map(function (k, i) { return mini(k, (1920 - col * w - (col - 1) * 20) / 2 + (i % col) * (w + 20), top + Math.floor(i / col) * (w * 9 / 16 + 16), w); }).join("") + "</div>";
+  }
+  document.body.insertAdjacentHTML("beforeend", out);
+})();
+</script></body></html>

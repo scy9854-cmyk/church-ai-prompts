@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 940" width="800" height="940">
+<!-- 설교자 사진 자리 견본(실루엣). 진짜 사진을 같은 자리에 넣으면 된다 -->
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#fff" stop-opacity=".96"/><stop offset="1" stop-color="#fff" stop-opacity=".72"/></linearGradient>
+<mask id="m"><rect width="800" height="940" fill="#fff"/><path d="M322 588L392 940M478 588L408 940" stroke="#000" stroke-width="9" fill="none"/><path d="M322 588l-52 74 44 22-30 26 98 215M478 588l52 74-44 22 30 26-98 215" stroke="#000" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M380 640h40l-9 42 20 170-31 60-31-60 20-170z" fill="#000" fill-opacity=".55"/></mask></defs>
+<path fill="url(#g)" mask="url(#m)" d="M348 486C300 456 276 400 276 336C276 252 326 196 400 196C474 196 524 252 524 336C524 400 500 456 452 486V536C452 560 470 574 500 588C670 632 730 710 730 940H70C70 710 130 632 300 588C330 574 348 560 348 536V486Z"/>
+</svg>
