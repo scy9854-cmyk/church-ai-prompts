@@ -5,6 +5,9 @@
   ?k=dawn     썸네일 한 장
   ?sheet=1    만든 것 전부 한눈에(1920x1080)
   ?phone=1    휴대폰 목록 크기로 줄여 보기(1920x1080)
+  ?pick=all   색 3안을 한 장에(한 예배만이면 ?pick=fri, 다른 3안은 &round=2)
+  ?picklist=1 3안의 이름과 글자 밝기 검사
+  ?conf=1     주보 위치와 찬양곡 폴더(make.sh 찾기가 읽는다)
   ?list=1     만들 파일 목록과 제목 검사(make.sh / make.ps1이 읽는다)
   같은 폴더의 defaults.js, settings.js, week.js를 읽는다.
 -->
@@ -24,7 +27,7 @@
   #list { white-space: pre; font-size: 20px; }
 </style></head>
 <body>
-<script src="defaults.js"></script><script src="settings.js"></script><script src="week.js"></script>
+<script src="defaults.js"></script><script src="palettes.js"></script><script src="pick.js"></script><script src="settings.js"></script><script src="week.js"></script>
 <script>
 (function () {
   var D = window.DEFAULTS, S = window.SETTINGS || {}, W = window.WEEK || {}, Q = new URLSearchParams(location.search);
@@ -32,7 +35,12 @@
   document.documentElement.style.setProperty("--font", (S.font ? "'" + S.font + "'," : "") + "'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif");
   var SERIF = "'AppleMyungjo','Nanum Myeongjo','Batang',serif", BIG = "'Impact','Arial Black',sans-serif";
   var esc = function (s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
-  var svc = function (k) { return Object.assign({}, D.services[k] || { name: k, tag: k, type: "sermon", colors: ["#1f2937", "#475569", "#94a3b8"], motif: "rings" }, (S.services || {})[k] || {}); };
+  var PAL = window.PALETTES || {}, TRY = null; // TRY: 3안을 그릴 때만 잠깐 쓰는 색
+  var svc = function (k) {
+    var p = PAL[S.palette], o = Object.assign({}, D.services[k] || { name: k, tag: k, type: "sermon", colors: ["#1f2937", "#475569", "#94a3b8"], motif: "rings" }, p && p.c[k] ? { colors: p.c[k] } : {}, (S.services || {})[k] || {});
+    if (TRY && TRY[k]) o.colors = TRY[k];
+    return o;
+  };
   var keys = (S.use || D.order).filter(function (k) { return (W.items || {})[k]; });
 
   /* 글자 폭 재기 → 최대 두 줄, 넘치면 글자를 줄인다 */
@@ -141,17 +149,61 @@
     return '<div class="card" style="background:' + bg + '">' + h + "</div>";
   }
 
+  /* ── 색 3안: 글자 밝기 차이(흰 글씨, 큰 글자 기준 3:1)와 예배끼리 구별되는지를 재서 통과한 것만 보여 준다 ── */
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function lum(c) { var v = c.map(function (x) { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }
+  function readable(c) { // 글자가 놓이는 왼쪽~가운데(그러데이션 12~58%)에서 가장 낮은 값
+    var a = rgb(c[0]), b = rgb(c[1]), d = rgb(c[2]), m = 99;
+    for (var p = 12; p <= 58; p += 2) { var f = p <= 55 ? a : b, g = p <= 55 ? b : d, q = p <= 55 ? p / 55 : (p - 55) / 45; m = Math.min(m, 1.05 / (lum(f.map(function (x, i) { return x + (g[i] - x) * q; })) + .05)); }
+    return m;
+  }
+  function lab(h) { var v = rgb(h).map(function (x) { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }), f = function (t) { return t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; },
+    x = f((.4124 * v[0] + .3576 * v[1] + .1805 * v[2]) / .95047), y = f(.2126 * v[0] + .7152 * v[1] + .0722 * v[2]), z = f((.0193 * v[0] + .1192 * v[1] + .9505 * v[2]) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; }
+  function far(a, b) { var p = lab(a[1]), q = lab(b[1]); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+  function options(scope, round) {
+    var P = window.PICK, all = scope === "all", out = [];
+    if (P && P.scope === scope && round === 0) out = P.options.map(function (o) { return { id: "pick.js", name: o.name, c: o.colors }; });
+    else if (all) out = Object.keys(PAL).filter(function (id) { return id !== S.palette; }).map(function (id) { return { id: id, name: PAL[id].name, c: PAL[id].c }; });
+    else out = (window.POOL || []).map(function (o) { var c = {}; c[scope] = o[1]; return { id: "", name: o[0], c: c }; });
+    out.forEach(function (o) {
+      var ks = Object.keys(o.c).filter(function (k) { return keys.indexOf(k) >= 0; });
+      o.read = Math.min.apply(null, ks.map(function (k) { return readable(o.c[k]); }));
+      var gap = [99]; ks.forEach(function (k) { keys.forEach(function (j) { if (j !== k) gap.push(far(o.c[k], o.c[j] || svc(j).colors)); }); });
+      o.gap = Math.min.apply(null, gap); o.ok = o.read >= 3 && o.gap >= (all ? 12 : 20);
+    });
+    if (P && P.scope === scope && round === 0) return out;
+    out = out.filter(function (o) { return o.ok && (all || far(o.c[scope], svc(scope).colors) >= 25); });
+    if (!all) { // 서로도 확실히 다른 셋씩 묶는다
+      var rest = out.sort(function (a, b) { return b.gap - a.gap; }), pick = [];
+      while (rest.length) { var set = [rest.shift()]; for (var i = 0; i < rest.length && set.length < 3;) { if (set.every(function (s) { return far(s.c[scope], rest[i].c[scope]) >= 30; })) set.push(rest.splice(i, 1)[0]); else i++; } pick.push(set); }
+      return pick[round - 1] || [];
+    }
+    return out.slice((round - 1) * 3, round * 3);
+  }
+
   function mini(k, x, y, w) { return '<div class="abs" style="left:' + x + "px;top:" + y + "px;width:" + w + "px;height:" + w * 9 / 16 + 'px;overflow:hidden;border-radius:' + Math.max(6, w / 48) + 'px"><div style="transform:scale(' + w / 1920 + ');transform-origin:0 0">' + card(k) + "</div></div>"; }
   var out = "";
-  if (Q.get("k")) out = keys.indexOf(Q.get("k")) >= 0 ? card(Q.get("k")) : "";
+  if (Q.get("conf")) { // 주보 위치와 찬양곡 폴더(make.sh 찾기가 읽는다)
+    var b = S.bulletin || {}; out = '<div id="list">' + [].concat(b.places || []).map(function (p) { return "@@P|" + esc(p) + "@@"; }).concat(["@@S|" + esc(S.songs || "") + "@@"]).join("\n") + "</div>";
+  } else if (Q.get("k")) out = keys.indexOf(Q.get("k")) >= 0 ? card(Q.get("k")) : "";
   else if (Q.get("list")) {
     out = '<div id="list">@@_|' + String(W.week || "견본").replace(/[\\/:*?"<>|@]/g, "-") + "|@@\n" + keys.map(function (k, i) {
       var t = titleFit(k), it = W.items[k], n = [];
       if (t.over) n.push("제목이 너무 길어 넘칠 수 있음 - 줄여 주세요"); else if (t.small) n.push("제목이 길어 글자를 줄임(" + t.px + "px)");
       if (svc(k).type === "sermon" && !it.speaker) n.push("설교자 빈칸");
       if (svc(k).type === "sermon" && !photoOf(k)) n.push("사진 없음 → 무늬");
-      return "@@" + k + "|" + ("0" + (i + 1)).slice(-2) + "_" + svc(k).name + "|" + (n.join(", ") || "좋음") + "@@";
+      return "@@" + k + "|" + ("0" + ((S.use || D.order).indexOf(k) + 1)).slice(-2) + "_" + svc(k).name + "|" + (n.join(", ") || "좋음") + "@@";
     }).join("\n") + "</div>";
+  } else if (Q.get("picklist") || Q.get("pick")) {
+    var sc = Q.get("picklist") || Q.get("pick"), op = keys.length && (sc === "all" || keys.indexOf(sc) >= 0) ? options(sc, Q.get("round") === null ? 1 : +Q.get("round")) : [];
+    if (Q.get("picklist")) out = '<div id="list">' + op.map(function (o, i) { return "@@" + (i + 1) + "안|" + o.name + "|" + (sc === "all" ? (o.id === "pick.js" ? "pick.js의 색" : 'palette: "' + o.id + '"') : "colors: " + JSON.stringify(o.c[sc]).replace(/"/g, "'")) + "|흰 글씨 밝기 차이 " + o.read.toFixed(1) + ":1, 예배끼리 색 차이 " + Math.round(o.gap) + "|" + (o.ok ? "통과" : "미달") + "@@"; }).join("\n") + "</div>";
+    else out = '<div class="abs" style="inset:0;background:#fff;color:#111">' + op.map(function (o, i) {
+      var x = 30 + i * 630, h = '<div class="abs" style="left:' + x + "px;top:" + (sc === "all" ? 18 : 90) + 'px;width:600px;text-align:center;font-size:54px;font-weight:800">' + (i + 1) + '안 <span style="font-size:38px;color:#555">' + esc(o.name) + "</span></div>";
+      TRY = o.c;
+      if (sc === "all") h += keys.map(function (k, j) { return mini(k, x + (j % 2) * 304, 104 + Math.floor(j / 2) * 192, 296); }).join("");
+      else { h += mini(sc, x, 180, 600); TRY = null; h += keys.filter(function (k) { return k !== sc; }).map(function (k, j) { return i ? "" : mini(k, 30 + j * 233, 800, 221); }).join(""); }
+      TRY = null; return h;
+    }).join("") + (sc === "all" ? "" : '<div class="abs" style="left:30px;top:730px;font-size:38px;font-weight:700;color:#555">그대로 두는 다른 예배</div>') + "</div>";
   } else if (Q.get("phone")) {
     out = '<div class="abs" style="inset:0;background:#fff;color:#111"><div class="abs" style="left:0;right:0;top:170px;text-align:center;font-size:44px;font-weight:800">휴대폰 목록 크기로 줄여 본 모습 — 제목이 읽히나요?</div>' + keys.map(function (k, i) { return mini(k, 668 + (i % 3) * 208, 320 + Math.floor(i / 3) * 150, 168); }).join("") + "</div>";
   } else {

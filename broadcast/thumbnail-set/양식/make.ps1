@@ -1,10 +1,11 @@
 ﻿# 윈도우용 (아직 윈도우에서 시험하지 않음)
 # 쓰는 법: powershell -ExecutionPolicy Bypass -File make.ps1 <작업 폴더> [예배 하나만: dawn 등]
 param([string]$Dir = ".", [string]$Only = "")
-New-Item -ItemType Directory -Force (Join-Path $Dir "사진") | Out-Null
+New-Item -ItemType Directory -Force (Join-Path $Dir "사진"), (Join-Path $Dir "주보") | Out-Null
 $Dir = (Resolve-Path $Dir).Path
+foreach ($f in "template.html", "defaults.js", "palettes.js") { Copy-Item -Force (Join-Path $PSScriptRoot $f) (Join-Path $Dir $f) }
 # 처음이면 양식 파일을 작업 폴더로 옮겨 준다(이미 있는 파일은 건드리지 않음)
-foreach ($f in "template.html", "defaults.js", "settings.js", "week.js") { if (-not (Test-Path (Join-Path $Dir $f))) { Copy-Item (Join-Path $PSScriptRoot $f) (Join-Path $Dir $f) } }
+foreach ($f in "settings.js", "week.js") { if (-not (Test-Path (Join-Path $Dir $f))) { Copy-Item (Join-Path $PSScriptRoot $f) (Join-Path $Dir $f) } }
 $cands = @($env:CHROME_PATH, "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")
 $chrome = $cands | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $chrome) { Write-Host "크롬이나 엣지가 없습니다. 설치한 뒤 다시 해 주세요."; exit 2 }
