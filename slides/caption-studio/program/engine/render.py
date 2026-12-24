@@ -109,7 +109,7 @@ def overview(groups, accent, stem, head, ffmpeg=None, pdf=False, cols=5, per=8):
         pages.append(page)
     out = []
     for n, pg in enumerate(pages, 1):
-        im = Image.new("RGB", (cols * (w + gap) + 60 - gap, H1 if len(pages) > 1 else min(H1, pg[-1][0] + h + 60)), "#f4f5f7"); d = ImageDraw.Draw(im)
+        im = Image.new("RGB", (cols * (w + gap) + 60 - gap, H1 if pdf and len(pages) > 1 else min(H1, pg[-1][0] + h + 60)), "#f4f5f7"); d = ImageDraw.Draw(im)
         d.text((30, 30), f"{head}   {n}/{len(pages)}", font=f1, fill="#14202c")
         for y, (kind, x) in pg:
             if kind == "head":

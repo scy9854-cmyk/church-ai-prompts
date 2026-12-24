@@ -158,7 +158,7 @@ def picture(service):
     r = call("/api/overview", {"service": service})
     if not r.get("files"):
         sys.exit(f"그림을 만들지 못했습니다: {r}")
-    return r["files"]
+    return r
 
 
 def designs(color=False):
@@ -208,7 +208,9 @@ def preview(path):
     print("점검:", "고칠 것 없음" if not r.get("issues") else "")
     for i in r.get("issues", []):
         print(f"  [{'고칠 것' if i['level'] == 'bad' else '볼 것'}] {i.get('title') or ''} {i['text']}")
-    print("전체 그림:", *picture(svc), sep="\n  ")
+    pic = picture(svc)
+    print("자막:", pic["slides"], "장")
+    print("전체 그림:", *pic["files"], sep="\n  ")
 
 
 def save(path, to, overwrite):

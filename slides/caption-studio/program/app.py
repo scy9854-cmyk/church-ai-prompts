@@ -595,7 +595,7 @@ def overview():
     os.makedirs(folder, exist_ok=True)
     data = [(re.sub(r"^\d{6} .+? (?=\d{2})", "", n), [x for it in g for x in layout.slides_for(it, s)]) for n, g in zip(names, groups)]
     files = render.overview(data, s["accent"], os.path.join(folder, _safe(f"{date} {title} 전체보기")), f"{title}  {date}", sources.find_ffmpeg(), pdf=bool(request.json.get("pdf")))
-    return jsonify(folder=folder, files=files)
+    return jsonify(folder=folder, files=files, slides=sum(len(x) for _, x in data))
 
 
 @app.post("/api/preflight")
