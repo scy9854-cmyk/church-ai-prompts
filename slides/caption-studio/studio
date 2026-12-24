@@ -1,0 +1,5 @@
+#!/bin/bash
+# 자막 스튜디오 도구. 쓰는 법은 ./studio 만 쳐도 나옵니다.
+cd "$(dirname "$0")" || exit 1
+[ -x program/.venv/bin/python ] || { echo "아직 세팅하지 않았습니다. 먼저: bash setup.sh"; exit 1; }
+exec program/.venv/bin/python studio.py "$@"

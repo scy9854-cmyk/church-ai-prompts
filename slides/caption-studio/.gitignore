@@ -3,7 +3,11 @@
 양식/
 이번주/
 지난주/
+견본/
 디자인_*.jpg
+시험_열어보기.probundle
 program/server.log
+program/server.pid
+.tools/
 __pycache__/
 .DS_Store

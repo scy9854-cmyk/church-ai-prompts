@@ -1,29 +1,32 @@
 #!/usr/bin/env python3
-"""자막 스튜디오를 클로드 코드 세션이 부를 때 쓰는 도구(파이썬 기본 기능만 씀).
+"""자막 스튜디오를 클로드 코드 세션이 부를 때 쓰는 도구. 처음 한 번은 bash setup.sh.
 
-  python3 studio.py install                     처음 한 번: 필요한 것을 program/.venv 안에만 설치(파이썬 3.10 이상이 있어야 함)
-  python3 studio.py start                       꺼져 있으면 켠다
-  python3 studio.py status                      켜져 있는지 · 교회 설정 · 프로프리젠터 폴더
-  python3 studio.py designs                     자막바 모양 12가지를 번호 붙인 그림 한 장으로
-  python3 studio.py colors                      고른 모양에 색 10가지를 입힌 그림 한 장으로
-  python3 studio.py set church=새빛교회 accent=#2b63f0 bar_style=noble
-  python3 studio.py preview 이번주/예배.json     점검 결과 + 예배 전체를 그림 한 장으로(휴대폰 확인용)
-  python3 studio.py save 이번주/예배.json --to pp|bundle|folder|ppt [--overwrite]
+  ./studio start | stop                 켠다 · 끈다
+  ./studio test                         지어낸 교회 자막으로 되는지 시험(프로프리젠터 폴더에는 쓰지 않음)
+  ./studio status                       켜져 있는지 · 교회 설정 · 프로프리젠터 폴더
+  ./studio designs                      자막바 모양 12가지를 번호 붙인 그림 한 장으로
+  ./studio colors                       고른 모양에 색 10가지를 입힌 그림 한 장으로
+  ./studio set church=새빛교회 accent=#2b63f0 bar_style=noble
+  ./studio preview 이번주/예배.json      점검 결과 + 예배 전체를 그림 한 장으로(휴대폰 확인용)
+  ./studio save 이번주/예배.json --to pp|bundle|folder|ppt [--overwrite]
 """
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROGRAM = os.environ.get("CAPTION_STUDIO_DIR") or os.path.join(HERE, "program")
 PORT = os.environ.get("CAPTION_STUDIO_PORT", "5070")
 BASE = f"http://127.0.0.1:{PORT}"
+PID = os.path.join(PROGRAM, "server.pid")
 KEYS = ("church", "accent", "font", "bar_style", "library", "pp_folder", "playlist_folder", "bar_motion", "logo")
 
 
@@ -51,47 +54,89 @@ def alive():
 
 def need():
     if not alive():
-        sys.exit("자막 스튜디오가 꺼져 있습니다. 먼저: python3 studio.py start")
-
-
-def python():
-    """program을 설치할 때 생긴 파이썬."""
-    return next((p for p in (os.path.join(PROGRAM, ".venv", "bin", "python"), os.path.join(PROGRAM, ".venv", "Scripts", "python.exe")) if os.path.exists(p)), None)
-
-
-def install():
-    """run.command가 하는 일과 같다: program 안에 .venv를 만들고 requirements.txt를 설치한다."""
-    if python():
-        print("이미 설치되어 있습니다.")
-        return
-    names = ["python3.14", "python3.13", "python3.12", "python3.11", "python3.10", "/opt/homebrew/bin/python3", "/usr/local/bin/python3", "python3", "python"]
-    test = "import sys; sys.exit(sys.version_info < (3, 10))"
-    found = next((p for p in map(shutil.which, names) if p and subprocess.run([p, "-c", test], capture_output=True).returncode == 0), None)
-    if not found:
-        sys.exit("파이썬 3.10 이상이 없습니다. https://www.python.org/downloads/ 에서 받아 설치한 뒤 다시 해 주세요.")
-    print("설치하는 중입니다. 1~2분 걸립니다.")
-    subprocess.run([found, "-m", "venv", os.path.join(PROGRAM, ".venv")], check=True)
-    req = os.path.join(PROGRAM, "requirements.txt")
-    subprocess.run([python(), "-m", "pip", "install", "-q", "--disable-pip-version-check", "-r", req], check=True)
-    shutil.copy(req, os.path.join(PROGRAM, ".venv", "ok.txt"))
-    print("설치했습니다. 이제: python3 studio.py start")
+        sys.exit("자막 스튜디오가 꺼져 있습니다. 먼저: ./studio start")
 
 
 def start():
     if alive():
         print("이미 켜져 있습니다:", BASE)
         return
-    py = python()
-    if not py:
-        sys.exit("아직 설치하지 않았습니다. 먼저: python3 studio.py install (또는 program 폴더의 run.command를 엽니다)")
     log = open(os.path.join(PROGRAM, "server.log"), "a", encoding="utf-8")
-    subprocess.Popen([py, "app.py"], cwd=PROGRAM, stdout=log, stderr=log, start_new_session=True)
+    p = subprocess.Popen([sys.executable, "app.py"], cwd=PROGRAM, stdout=log, stderr=log, start_new_session=True)
+    with open(PID, "w") as f:
+        f.write(str(p.pid))
     for _ in range(40):
         time.sleep(0.5)
         if alive():
             print("켰습니다:", BASE)
             return
     sys.exit("켜지지 않았습니다. program/server.log 마지막 줄을 확인하세요.")
+
+
+def stop():
+    if not alive():
+        print("이미 꺼져 있습니다.")
+        return
+    try:
+        with open(PID) as f:
+            os.kill(int(f.read()), signal.SIGTERM)
+        print("껐습니다.")
+    except (OSError, ValueError):
+        sys.exit("이 도구로 켠 것이 아니라서 끄지 못했습니다.")
+
+
+def test():
+    """설치가 제대로 됐는지 끝까지 한 번 해 본다: 켜기 → 글꼴 → 자막 그리기 → 파일로 묶기 → 다시 열어 세기."""
+    ok, see = [], []
+
+    def good(t):
+        ok.append(t)
+        print("✅", t)
+
+    def look(t):
+        see.append(t)
+        print("⚠️ ", t)
+
+    if alive():   # 방금 넣은 글꼴을 읽도록 껐다 켠다
+        stop()
+        time.sleep(1)
+    start()
+    good("프로그램이 켜집니다(이 맥 안에서만 열립니다)")
+    d = call("/api/settings")
+    have = [f for f in d["fonts"] if f["installed"]]
+    if not have:
+        sys.exit("❌ 쓸 수 있는 글꼴이 없습니다. bash setup.sh를 다시 해 주세요.\n결과: 멈춤")
+    font = next((f for f in have if f["key"] == d["settings"]["font"]), have[0])
+    call("/api/settings", {"font": font["key"]}, "PUT")
+    good(f"글꼴: {font['name']}")
+    svc = load(os.path.join(HERE, "예시", "시험_예배.json"))
+    bad = [i for i in call("/api/preflight", {"service": svc}).get("issues", []) if i["level"] == "bad"]
+    r = call("/api/export", {"service": svc, "mode": "bundle"})
+    if bad or not r.get("ok"):
+        sys.exit(f"❌ 견본 자막을 만들지 못했습니다: {bad or r}\n결과: 멈춤")
+    good(f"견본 자막 {r['slides']}장을 만들었습니다")
+    sample = os.path.join(HERE, "시험_열어보기.probundle")
+    shutil.copy(os.path.join(r["folder"], r["items"][0] + ".probundle"), sample)
+    sys.path.insert(0, PROGRAM)
+    from engine import pro
+    doc = pro.presentation_pb2.Presentation()
+    with zipfile.ZipFile(sample) as z:
+        doc.ParseFromString(z.read(next(n for n in z.namelist() if n.endswith(".pro"))))
+    n = sum(c.name != "빈 화면" for c in doc.cues)   # 마지막 빈 화면 한 장은 프로그램이 일부러 넣는다
+    if n != r["slides"]:
+        sys.exit(f"❌ 파일을 다시 열었더니 {n}장입니다(만든 것은 {r['slides']}장).\n결과: 멈춤")
+    good(f"프로프리젠터 파일로 묶고 다시 읽었습니다: {n}장 그대로")
+    pp = call("/api/pp")
+    if pp["found"]:
+        call("/api/settings", {"pp_folder": pp["folder"]}, "PUT")
+        good(f"프로프리젠터 자료 폴더: {pp['folder']}")
+    else:
+        look("프로프리젠터 자료 폴더를 찾지 못했습니다. 프로프리젠터를 한 번 켠 뒤 다시 보거나, 위치를 물어 ./studio set pp_folder=<위치>")
+    designs()
+    print(f"\n결과: 통과 {len(ok)} · 볼 것 {len(see)}")
+    print("사람이 해 볼 것: 시험_열어보기.probundle을 프로프리젠터에서 더블클릭 → 자막 다섯 장이 보이면 됩니다.")
+    if not os.path.exists(os.path.join(HERE, "설정.md")):
+        print("다음: 디자인_모양고르기.jpg를 보여 주고 번호를 묻습니다(SKILL.md 「1. 처음 한 번」).")
 
 
 def status():
@@ -104,7 +149,7 @@ def status():
     print("  고를 수 있는 자막바:", ", ".join(f"{k}({v})" for k, v in d["bar_styles"].items()))
     print("  고를 수 있는 글꼴:", ", ".join(f"{f['key']}({f['name']}, {'설치됨' if f['installed'] else '설치 안 됨'})" for f in d["fonts"]))
     if not any(f["installed"] for f in d["fonts"]):
-        print("  ⚠ 쓸 수 있는 글꼴이 하나도 없습니다. 나눔스퀘어를 먼저 설치해야 합니다(README의 「설치」).")
+        print("  ⚠ 쓸 수 있는 글꼴이 하나도 없습니다. bash setup.sh를 다시 해 주세요.")
     print("프로프리젠터 폴더:", pp["folder"], "/ 찾음" if pp["found"] else "/ 못 찾음(설정 pp_folder에 적기)")
     print("라이브러리:", ", ".join(map(str, pp["libraries"])) or "-", "| 프로프리젠터 켜짐:", "예" if pp["running"] else "아니오")
 
@@ -121,7 +166,7 @@ def designs(color=False):
     need()
     c = call("/api/settings")["settings"]
     out = os.path.abspath("디자인_색고르기.jpg" if color else "디자인_모양고르기.jpg")
-    cmd = [python() or sys.executable, os.path.join(HERE, "design_sheet.py"), PROGRAM, out, c["font"], c["accent"]] + ([c["bar_style"]] if color else [])
+    cmd = [sys.executable, os.path.join(HERE, "design_sheet.py"), PROGRAM, out, c["font"], c["accent"]] + ([c["bar_style"]] if color else [])
     r = subprocess.run(cmd, capture_output=True, text=True)
     print(r.stdout.strip() if r.returncode == 0 else f"그림을 만들지 못했습니다: {r.stderr[-400:]}")
 
@@ -162,12 +207,15 @@ def preview(path):
     print("예배:", name, "| 항목", len(r.get("names", [])))
     print("점검:", "고칠 것 없음" if not r.get("issues") else "")
     for i in r.get("issues", []):
-        print(f"  [{'고칠 것' if i['level'] == 'error' else '볼 것'}] {i.get('title') or ''} {i['text']}")
+        print(f"  [{'고칠 것' if i['level'] == 'bad' else '볼 것'}] {i.get('title') or ''} {i['text']}")
     print("전체 그림:", *picture(svc), sep="\n  ")
 
 
 def save(path, to, overwrite):
     need()
+    root = os.path.expanduser(call("/api/settings")["settings"]["pp_folder"])
+    if to == "pp" and not os.path.isdir(os.path.join(root, "Libraries")):
+        sys.exit(f"프로프리젠터 폴더가 아닙니다: {root}\n프로프리젠터를 한 번 켠 뒤 다시 하거나, 위치를 물어 ./studio set pp_folder=<위치>")
     svc = load(path)
     keep(svc)
     r = call("/api/export", {"service": svc, "mode": {"pp": "direct"}.get(to, to), "overwrite": overwrite})
@@ -189,10 +237,12 @@ def save(path, to, overwrite):
 if __name__ == "__main__":
     a = sys.argv[1:]
     cmd = a[0] if a else ""
-    if cmd == "install":
-        install()
-    elif cmd == "start":
+    if cmd == "start":
         start()
+    elif cmd == "stop":
+        stop()
+    elif cmd == "test":
+        test()
     elif cmd == "status":
         status()
     elif cmd in ("designs", "colors"):

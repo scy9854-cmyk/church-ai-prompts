@@ -1,0 +1,6 @@
+{"title": "열어보기 시험", "date": "2027-01-10", "screen": "camera", "items": [
+  {"kind": "cover", "text": "주일예배", "sub": "1월 10일"},
+  {"kind": "label", "label": "대표기도", "text": "임새롬 장로", "join": true},
+  {"kind": "lyrics", "title": "창가의 빛(지어낸 예시 곡)", "text": "[V1]\n어둔 밤이 지나고 창가에 빛이 드네\n잠든 내 맘 깨우는 주님의 음성\n\n어제의 무거운 짐 다 내려놓고\n새 아침의 노래를 주께 드리네", "join": true},
+  {"kind": "title", "text": "누가 이웃입니까", "sub": "누가복음 10:25-37  |  한누리 목사", "join": true}
+]}

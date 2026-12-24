@@ -13,7 +13,7 @@ _fonts = {}
 
 def _font(key, size):
     if (key, size) not in _fonts:
-        path = fonts.font_file(key) or fonts.font_file(fonts.DEFAULT_FONT)
+        path = fonts.font_file(key) or next(filter(None, map(fonts.font_file, fonts.FONTS)), None)   # 나눔스퀘어가 없으면 있는 한글 글꼴로
         _fonts[key, size] = ImageFont.truetype(path, size) if path else ImageFont.load_default(size)
     return _fonts[key, size]
 
