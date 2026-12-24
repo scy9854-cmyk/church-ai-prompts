@@ -7,7 +7,7 @@
 디자인_*.jpg
 시험_열어보기.probundle
 program/server.log
-program/server.pid
+program/server.run
 .tools/
 __pycache__/
 .DS_Store

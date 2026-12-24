@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -24,15 +25,18 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROGRAM = os.environ.get("CAPTION_STUDIO_DIR") or os.path.join(HERE, "program")
-PORT = os.environ.get("CAPTION_STUDIO_PORT", "5070")
-BASE = f"http://127.0.0.1:{PORT}"
-PID = os.path.join(PROGRAM, "server.pid")
+RUN = os.path.join(PROGRAM, "server.run")   # 이 폴더가 켠 프로그램의 「번호 자리」. 다른 폴더의 자막 스튜디오를 건드리지 않으려고 둔다
+try:
+    with open(RUN) as f:
+        PID, PORT = map(int, f.read().split())
+except (OSError, ValueError):
+    PID, PORT = 0, 0
 KEYS = ("church", "accent", "font", "bar_style", "library", "pp_folder", "playlist_folder", "bar_motion", "logo")
 
 
 def call(path, body=None, method=None, wait=300):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, headers={"Content-Type": "application/json"}, method=method or ("POST" if data else "GET"))
+    req = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data=data, headers={"Content-Type": "application/json"}, method=method or ("POST" if data else "GET"))
     try:
         with urllib.request.urlopen(req, timeout=wait) as r:
             return json.load(r)
@@ -45,11 +49,20 @@ def call(path, body=None, method=None, wait=300):
 
 
 def alive():
+    """이 폴더가 켠 프로그램이 살아 있는지. 같은 자리를 쓰는 다른 프로그램은 우리 것으로 보지 않는다."""
     try:
+        if not PID:
+            return False
+        os.kill(PID, 0)
         call("/api/settings", wait=3)
         return True
     except (urllib.error.URLError, OSError):
         return False
+
+
+def taken(port):
+    with socket.socket() as k:
+        return k.connect_ex(("127.0.0.1", port)) == 0
 
 
 def need():
@@ -58,17 +71,20 @@ def need():
 
 
 def start():
+    global PID, PORT
     if alive():
-        print("이미 켜져 있습니다:", BASE)
+        print(f"이미 켜져 있습니다: http://127.0.0.1:{PORT}")
         return
+    first = int(os.environ.get("CAPTION_STUDIO_PORT", 5070))
+    PORT = next((n for n in range(first, first + 20) if not taken(n)), None) or sys.exit("빈 자리가 없습니다. 맥을 껐다 켠 뒤 다시 해 주세요.")
     log = open(os.path.join(PROGRAM, "server.log"), "a", encoding="utf-8")
-    p = subprocess.Popen([sys.executable, "app.py"], cwd=PROGRAM, stdout=log, stderr=log, start_new_session=True)
-    with open(PID, "w") as f:
-        f.write(str(p.pid))
+    PID = subprocess.Popen([sys.executable, "app.py"], cwd=PROGRAM, stdout=log, stderr=log, start_new_session=True, env=dict(os.environ, CAPTION_STUDIO_PORT=str(PORT))).pid
+    with open(RUN, "w") as f:
+        f.write(f"{PID} {PORT}")
     for _ in range(40):
         time.sleep(0.5)
         if alive():
-            print("켰습니다:", BASE)
+            print(f"켰습니다: http://127.0.0.1:{PORT}")
             return
     sys.exit("켜지지 않았습니다. program/server.log 마지막 줄을 확인하세요.")
 
@@ -77,12 +93,8 @@ def stop():
     if not alive():
         print("이미 꺼져 있습니다.")
         return
-    try:
-        with open(PID) as f:
-            os.kill(int(f.read()), signal.SIGTERM)
-        print("껐습니다.")
-    except (OSError, ValueError):
-        sys.exit("이 도구로 켠 것이 아니라서 끄지 못했습니다.")
+    os.kill(PID, signal.SIGTERM)
+    print("껐습니다.")
 
 
 def test():
@@ -143,7 +155,7 @@ def status():
     need()
     d, pp = call("/api/settings"), call("/api/pp")
     s = d["settings"]
-    print("켜져 있음:", BASE)
+    print(f"켜져 있음: http://127.0.0.1:{PORT}")
     for k in KEYS:
         print(f"  {k}: {s.get(k)}")
     print("  고를 수 있는 자막바:", ", ".join(f"{k}({v})" for k, v in d["bar_styles"].items()))

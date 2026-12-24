@@ -78,7 +78,7 @@ https://github.com/scy9854-cmyk/church-ai-prompts/tree/main/slides/caption-studi
 | 라이브러리에 새 자막이 안 보임 | 프로프리젠터를 껐다 켭니다. 재생목록은 프로프리젠터가 꺼져 있을 때만 넣습니다 |
 | 휴대폰에서 세션이 안 보임 | 같은 계정인지, 맥이 깨어 있는지 보고 맥에서 `/remote-control`을 다시 칩니다 |
 | 저장할 때마다 허락을 물음 | 정상입니다. 무엇을 하려는지 읽고 허용합니다 |
-| 직접 손으로 고치고 싶음 | 맥의 브라우저에서 `http://127.0.0.1:5070`을 열면 같은 예배가 있습니다. 쓰는 법은 [program/README.md](program/README.md) |
+| 직접 손으로 고치고 싶음 | 맥의 브라우저에서 `http://127.0.0.1:5070`을 열면 같은 예배가 있습니다(주소는 `./studio status` 첫 줄). 쓰는 법은 [program/README.md](program/README.md) |
 
 설치하지 않고 열리는지부터 보고 싶으면 [예시/견본_열기시험.probundle](예시/견본_열기시험.probundle)을 받아 프로프리젠터에서 더블클릭해 보세요. 지어낸 교회의 자막 다섯 장이 들어오면 됩니다.
 
