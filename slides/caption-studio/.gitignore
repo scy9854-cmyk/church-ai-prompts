@@ -11,3 +11,6 @@ program/server.run
 .tools/
 __pycache__/
 .DS_Store
+본/
+방송/
+보관/

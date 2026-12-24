@@ -9,6 +9,12 @@
   ./studio set church=새빛교회 accent=#2b63f0 bar_style=noble
   ./studio preview 이번주/예배.json      점검 결과 + 예배 전체를 그림 한 장으로(휴대폰 확인용)
   ./studio save 이번주/예배.json --to pp|bundle|folder|ppt [--overwrite]
+
+쓰던 자막 디자인을 그대로 쓸 때(글자만 바꿈)
+  ./studio learn <자막 파일이나 폴더> …   쓰던 .pro·.probundle을 「본」으로 읽어 목록과 그림으로
+  ./studio frames <예배 영상 파일> [초]   방송에서 자막 자리가 바뀐 순간을 시각과 함께 그림으로(기본 10초마다)
+  ./studio make 이번주/자막.json [--to pp|folder] [--overwrite]   본에서 글자만 바꿔 만들기(--to가 없으면 그림만)
+  ./studio same <자막> <자막>            두 자막을 맞대어 글이 다른 장 보기
 """
 import json
 import os
@@ -148,7 +154,7 @@ def test():
     print(f"\n결과: 통과 {len(ok)} · 볼 것 {len(see)}")
     print("사람이 해 볼 것: 시험_열어보기.probundle을 프로프리젠터에서 더블클릭 → 자막 다섯 장이 보이면 됩니다.")
     if not os.path.exists(os.path.join(HERE, "설정.md")):
-        print("다음: 디자인_모양고르기.jpg를 보여 주고 번호를 묻습니다(SKILL.md 「1. 처음 한 번」).")
+        print("다음: SKILL.md 「0-2. 우리 교회는 어느 쪽인가」의 네 가지를 보여 주고 번호를 묻습니다.")
 
 
 def status():
@@ -270,5 +276,21 @@ if __name__ == "__main__":
         if where not in ("pp", "bundle", "folder", "ppt"):
             sys.exit("어디에 저장할지 적어 주세요: --to pp | bundle | folder | ppt")
         save(a[1], where, "--overwrite" in a)
+    elif cmd in ("learn", "make", "same", "frames") and len(a) > 1:
+        import reuse
+        if cmd == "same" and len(a) == 3:
+            reuse.same(a[1], a[2])
+        elif cmd == "frames":
+            reuse.frames(a[1], int(a[2]) if len(a) > 2 else 10)
+        else:
+            need()
+            conf = call("/api/settings")["settings"]
+            if cmd == "learn":
+                reuse.learn(a[1:], os.path.expanduser(conf["pp_folder"]))
+            else:
+                where = a[a.index("--to") + 1] if "--to" in a else "preview"
+                if where not in ("pp", "folder", "preview"):
+                    sys.exit("어디에 저장할지 적어 주세요: --to pp | folder")
+                reuse.make(a[1], where, "--overwrite" in a, conf)
     else:
         print(__doc__)
