@@ -1,0 +1,12 @@
+# 우리 교회 자료 · 개인 설정 · 저작권 있는 것 — 절대 올리지 않음
+/data/
+/local_church/
+.env
+# 만들 때 생기는 것
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.bak*
+*.before_*

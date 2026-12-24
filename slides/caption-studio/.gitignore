@@ -1,0 +1,9 @@
+# 교회마다 생기는 것 — 올리지 않음
+설정.md
+양식/
+이번주/
+지난주/
+디자인_*.jpg
+program/server.log
+__pycache__/
+.DS_Store

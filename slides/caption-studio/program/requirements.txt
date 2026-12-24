@@ -1,0 +1,7 @@
+flask==3.0.3
+waitress==3.0.2
+protobuf==6.33.6
+pillow
+pypdfium2
+imageio-ffmpeg
+python-pptx==1.0.2
