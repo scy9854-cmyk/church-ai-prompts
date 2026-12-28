@@ -1,0 +1,26 @@
+{
+  "_설명": "단위는 m. x=오른쪽, y=뒤쪽, z=위. 정면은 y가 작은 쪽. u는 그 벽을 바깥에서 볼 때 왼쪽 끝에서 잰 거리.",
+  "photo_width": 3.4,
+  "blocks": [
+    {"id": "tower", "x": [-17, -11], "y": [0, 6], "z": [0, 27], "color": "#D8C8BC"},
+    {"id": "hall", "x": [-11, 9], "y": [2, 30], "z": [0, 17], "color": "#DED0C5"},
+    {"id": "edu", "x": [9, 26], "y": [-2, 20], "z": [0, 25], "color": "#D2C0B4"},
+    {"id": "annex", "x": [-26, -17], "y": [4, 18], "z": [0, 12], "color": "#DED0C5"}
+  ],
+  "windows": [
+    {"block": "hall", "face": "front", "u": [1.2, 18.8], "z": [4.4, 14.6]},
+    {"block": "edu", "face": "front", "u": [1.2, 15.8], "z": [4.4, 23.4]},
+    {"block": "edu", "face": "right", "u": [1.5, 20.5], "z": [4.4, 23.4]},
+    {"block": "edu", "face": "back", "u": [2, 15], "z": [4.4, 22]},
+    {"block": "annex", "face": "front", "u": [1, 8], "z": [5, 10]},
+    {"block": "annex", "face": "left", "u": [2, 12], "z": [5, 10]},
+    {"block": "hall", "face": "back", "u": [3, 17], "z": [6, 13]},
+    {"block": "tower", "face": "front", "u": [2, 4], "z": [6, 22], "kind": "warm"},
+    {"block": "tower", "face": "left", "u": [2, 4], "z": [13, 22], "kind": "warm"},
+    {"block": "hall", "face": "front", "u": [5, 15], "z": [0.2, 3.4], "kind": "warm"},
+    {"block": "edu", "face": "front", "u": [2, 15], "z": [0.4, 3.2], "kind": "warm"}
+  ],
+  "start": {"window": 0, "photo": "000.jpg"},
+  "cross": {"x": -14, "y": 3, "z": 27, "h": 6},
+  "sign": {"text": "우리교회", "block": "hall", "face": "front", "u": 10, "z": 15.2, "size": 1.5}
+}

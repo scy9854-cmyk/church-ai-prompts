@@ -1,0 +1,19 @@
+{
+  "_설명": "뾰족지붕 작은 교회 예시",
+  "photo_width": 2.2,
+  "blocks": [
+    {"id": "chapel", "x": [-7, 7], "y": [0, 22], "z": [0, 9], "color": "#E4DDD2", "roof": {"type": "gable", "height": 6, "along": "y", "color": "#7A4A3C"}},
+    {"id": "tower", "x": [-12, -7], "y": [-1, 4], "z": [0, 16], "color": "#D9CDBF", "roof": {"type": "pyramid", "height": 6, "color": "#7A4A3C"}}
+  ],
+  "windows": [
+    {"block": "chapel", "face": "front", "u": [2.5, 11.5], "z": [3.6, 8.2]},
+    {"block": "chapel", "face": "right", "u": [1.5, 20.5], "z": [3, 7.5]},
+    {"block": "chapel", "face": "left", "u": [1.5, 17], "z": [3, 7.5]},
+    {"block": "chapel", "face": "back", "u": [3, 11], "z": [3, 7.5]},
+    {"block": "tower", "face": "front", "u": [1.6, 3.4], "z": [5, 13], "kind": "warm"},
+    {"block": "chapel", "face": "front", "u": [5, 9], "z": [0.1, 2.9], "kind": "warm"}
+  ],
+  "start": {"window": 0},
+  "cross": {"x": -9.5, "y": 1.5, "z": 21.6, "h": 3.4},
+  "sign": {"text": "우리교회", "block": "chapel", "face": "front", "u": 7, "z": 8.35, "size": 0.7}
+}
