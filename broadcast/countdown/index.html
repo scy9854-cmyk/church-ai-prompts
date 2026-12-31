@@ -1,0 +1,135 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>송구영신 카운트다운 만들기</title>
+<style>
+@font-face{font-family:PB;src:url(fonts/Pretendard-Black.otf);font-weight:900}
+*{box-sizing:border-box;margin:0}body{background:#f4f1ea;color:#1c2230;font:17px/1.6 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
+header{grid-column:1/-1}h1{font:900 34px/1.25 PB,sans-serif}header p{color:#5a6172;margin-top:6px}
+#stage{position:sticky;top:16px}canvas{width:100%;display:block;background:#06080e;border-radius:10px;aspect-ratio:16/9}
+canvas:fullscreen{border-radius:0;width:100vw;height:100vh;object-fit:contain;cursor:none}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:12px 18px;background:#dfd9cb;color:#1c2230;cursor:pointer}button.main{background:#1f3657;color:#fff}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #d0912a;outline-offset:2px}
+#bar{width:100%;margin-top:12px;accent-color:#1f3657}#msg{margin-top:10px;min-height:28px;font-weight:600;color:#1f3657}
+fieldset{border:0;padding:0 0 20px;margin-bottom:20px;border-bottom:1px solid #d8d1c0}legend{font:900 20px/1.4 PB,sans-serif;padding:0;margin-bottom:8px}label{display:block;font-weight:600;margin:12px 0 4px}small{color:#5a6172;font-size:15px;display:block;margin-top:4px}
+input[type=text],textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid #bdb5a2;border-radius:8px;background:#fff}textarea{resize:vertical;min-height:76px}input[type=file]{width:100%;font-size:15px}
+#thumbs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px}#thumbs button{padding:0;aspect-ratio:1;border-radius:4px;overflow:hidden;background:#ccc}#thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+footer{grid-column:1/-1;color:#5a6172;font-size:15px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#stage{top:0;background:#f4f1ea;padding:8px 0;z-index:2}}
+</style></head><body><main>
+<header><h1>송구영신 카운트다운 만들기</h1><p>올해 사진과 새해 표어를 넣으면 카운트다운 영상이 됩니다. 넣은 사진은 인터넷으로 보내지 않고 이 컴퓨터 안에서만 씁니다.</p></header>
+<section id="stage"><canvas id="cv" width="1920" height="1080" aria-label="카운트다운 미리보기"></canvas>
+<input id="bar" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
+<div class="row"><button id="play" class="main">미리보기</button><button id="full">전체 화면으로 틀기</button><button id="mid">자정에 맞춰 틀기</button><button id="rec">영상 파일로 저장</button></div>
+<div id="msg" role="status"></div></section>
+<section id="form">
+<fieldset><legend>1. 사진</legend><label for="folder">사진 폴더째 넣기</label><input id="folder" type="file" webkitdirectory multiple><label for="photos">사진 골라 넣기</label><input id="photos" type="file" accept="image/*" multiple><small>얼굴이 크고 또렷한 사진 20~40장이 좋습니다. 사진을 누르면 빠집니다.</small><div id="thumbs"></div></fieldset>
+<fieldset><legend>2. 새해 표어</legend><label for="year">새해 연도</label><input id="year" type="text" inputmode="numeric" maxlength="4">
+<label for="motto">표어</label><textarea id="motto" placeholder="두 줄까지 쓰면 보기 좋습니다"></textarea><label for="verse">말씀 구절</label><input id="verse" type="text" placeholder="예: 에베소서 2:22">
+<label for="mimg">붓글씨 그림이 있으면</label><input id="mimg" type="file" accept="image/*"><small>배경이 투명한 PNG를 넣으면 위에 쓴 글 대신 그림이 나옵니다. 검은 글씨는 흰색으로 바꿔 보여 줍니다.</small></fieldset>
+<fieldset><legend>3. 교회</legend><label for="church">교회 이름</label><input id="church" type="text"><label for="logo">로고 그림</label><input id="logo" type="file" accept="image/*"><small>로고를 넣으면 교회 이름 대신 나옵니다.</small>
+<label for="phr">시작할 때 나오는 문구</label><input id="phr" type="text"></fieldset>
+<fieldset><legend>4. 길이와 음악</legend><label for="len">카운트다운 길이</label><select id="len"><option value="10">10초</option><option value="30" selected>30초</option><option value="60">60초</option></select>
+<label for="col">빛 색깔</label><select id="col"><option value="255,198,90">금빛</option><option value="120,190,255">하늘빛</option><option value="255,140,130">노을빛</option></select>
+<label for="bgm">내 음악 쓰기</label><input id="bgm" type="file" accept="audio/*"><small>넣지 않으면 박자에 맞춘 기본 음악이 나옵니다. 기본 음악은 이 도구가 직접 만든 소리라 마음 놓고 쓰셔도 됩니다. 다른 음원은 사용 허락을 확인하고 넣어 주세요.</small></fieldset></section>
+<footer>예배에서 쓰기 전에 본당 화면과 스피커로 한 번 끝까지 틀어 보세요. 「자정에 맞춰 틀기」는 이 컴퓨터의 시계를 따릅니다.</footer>
+</main><script>
+'use strict';
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),W=1920,H=1080,TAU=Math.PI*2,HOLD=10;
+const now=new Date();$('year').value=now.getMonth()>5?now.getFullYear()+1:now.getFullYear();$('phr').value='함께 걸어온 '+(+$('year').value-1);
+let photos=[],mottoImg=null,logoImg=null,userBuf=null,synth=null,synthLen=0,AC=null,src=null,run=null,T=0,recorder=null,plan=null;
+const N=()=>+$('len').value,END=()=>N()+HOLD,clamp=x=>Math.min(1,Math.max(0,x)),out=(x,n=4)=>1-(1-clamp(x))**n,io=x=>{x=clamp(x);return x*x*(3-2*x)};
+const rgba=a=>`rgba(${$('col').value},${a})`,say=s=>$('msg').textContent=s;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const off=mk(W,H),og=off.getContext('2d'),r1=mk(480,270),r2=mk(480,270);
+/* ---------- 파일 ---------- */
+async function load(f,max){const b=await createImageBitmap(f),s=Math.min(1,max/Math.max(b.width,b.height)),c=mk(Math.round(b.width*s),Math.round(b.height*s));c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return c}
+function small(c){const s=480/c.width,t=mk(480,Math.round(c.height*s));t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t}
+$('photos').onchange=$('folder').onchange=async e=>{let L=[...e.target.files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)),bad=0;if(!L.length){e.target.value='';return say('이 폴더에는 사진이 없습니다.')}const room=48-photos.length;if(L.length>room&&room>0){const q=L.length/room;L=Array.from({length:room},(_,i)=>L[i*q|0])}for(const [i,f] of L.entries()){if(photos.length>=48){say('사진은 48장까지 넣을 수 있습니다.');break}say(`사진을 읽는 중입니다 ${i+1}/${L.length}`);try{const c=await load(f,1600),s=small(c);photos.push({c,s,u:s.toDataURL('image/jpeg',.7)})}catch{bad++}}
+ e.target.value='';thumbs();say(bad?`${bad}장은 이 브라우저가 읽지 못했습니다. JPG로 바꿔서 넣어 주세요.`:`사진 ${photos.length}장이 들어갔습니다.`)};
+function thumbs(){plan=null;const t=$('thumbs');t.textContent='';photos.forEach((p,i)=>{const b=document.createElement('button'),m=new Image;m.src=p.u;m.alt='';b.setAttribute('aria-label',`${i+1}번째 사진 빼기`);b.onclick=()=>{photos.splice(i,1);thumbs()};b.append(m);t.append(b)});still()}
+async function art(f){const c=await load(f,1800),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),p=d.data;let a=0,l=0,x0=c.width,y0=c.height,x1=0,y1=0;
+ for(let i=0;i<p.length;i+=4)if(p[i+3]>60){const n=i/4,X=n%c.width,Y=n/c.width|0;a++;l+=.3*p[i]+.59*p[i+1]+.11*p[i+2];if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}
+ if(!a)throw 0;const o=mk(x1-x0+1,y1-y0+1),q=o.getContext('2d');q.drawImage(c,-x0,-y0);if(a<c.width*c.height*.9&&l/a<110){q.globalCompositeOperation='source-in';q.fillStyle='#fff9ec';q.fillRect(0,0,o.width,o.height)}return o}
+const one=(id,set)=>$(id).onchange=async e=>{const f=e.target.files[0];try{set(f?await art(f):null);say('')}catch{set(null);say('이 그림은 읽지 못했습니다. PNG나 JPG로 넣어 주세요.')}still()};
+one('mimg',v=>mottoImg=v);one('logo',v=>logoImg=v);
+$('bgm').onchange=async e=>{const f=e.target.files[0];userBuf=null;if(f)try{userBuf=await ac().decodeAudioData(await f.arrayBuffer());say('내 음악을 씁니다. 영상 시작과 함께 나옵니다.')}catch{say('이 음악 파일은 읽지 못했습니다. MP3로 넣어 주세요.')}};
+/* ---------- 그리기 ---------- */
+function layout(s,size,spread=0,c=g){c.font=`900 ${size}px PB,sans-serif`;const L=[];let x=0;for(const ch of s){const m=c.measureText(ch);L.push([ch,x]);x+=m.width}const m=c.measureText(s);x=m.width;const dy=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;return L.map(([ch,a])=>{const w=c.measureText(ch).width;return[ch,a-x/2+(a+w/2-x/2)*spread,dy]})}
+function glyph(c,s,size,{x=960,y=540,z=1,spread=0,fill,stroke,lw=10,blur=0,a=1}={}){c.save();c.globalAlpha*=a;c.translate(x,y);c.scale(z,z);c.lineJoin='round';if(blur){c.shadowColor=stroke||fill;c.shadowBlur=blur}for(const[ch,X,Y]of layout(s,size,spread,c)){if(stroke){c.lineWidth=lw;c.strokeStyle=stroke;c.strokeText(ch,X,Y)}if(fill){c.fillStyle=fill;c.fillText(ch,X,Y)}}c.restore()}
+function cover(c,p,x,y,w,h,z=1,thumb){if(!p){const q=c.createLinearGradient(x,y,x+w,y+h);q.addColorStop(0,'#31486b');q.addColorStop(1,'#a06a3c');c.fillStyle=q;c.fillRect(x,y,w,h);return}
+ const m=thumb?p.s:p.c,s=Math.max(w/m.width,h/m.height)*z,sw=w/s,sh=h/s;c.drawImage(m,(m.width-sw)/2,(m.height-sh)*.36,sw,sh,x,y,w,h)}
+function rays(s,size,o,pw,far=1){if(pw<.02)return;let A=r1,B=r2,a=A.getContext('2d'),b;a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,480,270);a.scale(.25,.25);glyph(a,s,size,{...o,stroke:rgba(1),lw:12});a.setTransform(1,0,0,1,0,0);const cy=(o.y||540)/4;
+ for(let q=0;q<6;q++){const k=(1+.0125*far)**(2**q);b=B.getContext('2d');b.globalCompositeOperation='source-over';b.clearRect(0,0,480,270);b.globalCompositeOperation='lighter';b.globalAlpha=.62;b.drawImage(A,0,0);b.globalAlpha=.6*.955**(2**q);b.drawImage(A,240*(1-k),cy*(1-k),480*k,270*k);b.globalAlpha=1;[A,B]=[B,A]}
+ g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,pw*.8);g.imageSmoothingQuality='high';g.drawImage(A,0,0,W,H);g.restore()}
+function vign(a,b){const q=g.createRadialGradient(960,540,280,960,540,1150);q.addColorStop(0,`rgba(4,6,12,${a})`);q.addColorStop(1,`rgba(4,6,12,${b})`);g.fillStyle=q;g.fillRect(0,0,W,H)}
+function mkplan(){const L=photos.filter(p=>p.c.width>=p.c.height),P=photos.filter(p=>p.c.width<p.c.height);let l=0,p=0;const wide=()=>(L.length?L[l++%L.length]:P[p++%P.length]),tall=()=>(p<P.length?P[p++]:wide());plan={in:[],bg:[],wall:[]};
+ for(let i=0;i<5;i++)plan.in.push(wide());for(let i=0;i<60;i++)plan.bg.push(i%2==0?[wide()]:i%4==1?[tall(),tall(),tall()]:[tall(),tall()]);
+ const n=photos.length;for(let i=0;i<36;i++)plan.wall.push(n?photos[(i*7+(i/n|0))%n]:null);const ok=n&&n%7==0;if(ok)plan.wall=plan.wall.map((_,i)=>photos[(i*5+(i/n|0))%n])}
+function wall(c,cols,dx=0,dy=0){const w=W/cols,h=H/cols,q=.03*w;for(let k=0;k<36;k++){const x=960+dx+(k%6-3)*w,y=540+dy+((k/6|0)-3)*h;if(x>W||y>H||x+w<0||y+h<0)continue;cover(c,plan.wall[k],x+q/2,y+q/2,w-q,h-q,1,cols>2.6)}}
+const slam=(u,a=2.6,d=.3)=>1+(a-1)*(1-out(u/d)),COLS=[2,2.45,3,3.55,4.2,5,6],DUST=[...Array(170)].map((_,i)=>{const r=k=>{const v=Math.sin(i*127.1+k*311.7)*43758.5;return v-Math.floor(v)};return[r(1),r(2),r(3)]});
+function draw(t){if(!plan)mkplan();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#06080e';g.fillRect(0,0,W,H);const tot=N(),s=Math.floor(t+1e-6),u=t-s,n=tot-s,WH='#fff9ec';
+ if(n>0&&n>10&&s<5){const x=String(n);if(s)for(const r of[-2,-1,1,2]){const k=out((u-.1-.05*Math.abs(r))/.25)*(1-.25*out((u-.75)/.25));if(k>0)glyph(g,x,620,{x:960+(1-k)*(r%2?420:-420),y:540+r*500,...(Math.abs(r)==1?{stroke:WH,lw:3,a:.34*k}:{fill:WH,a:.2*k})})}
+  glyph(g,x,620,{z:slam(u,3.4)*(1+.03*u),spread:.4*(1-out(u/.34)),fill:WH,a:u>.24?1:[.4,.8,.45,1,.6,.95,.4,1][(u*30|0)%8]});
+  const k=io((t-.9)/.5)*(1-io((t-4.55)/.3)),p=$('phr').value.trim();if(p&&k>0){g.fillStyle=`rgba(6,8,14,${k})`;g.fillRect(0,868,W,142);glyph(g,p,fit(p,64,1700),{y:938,fill:rgba(1),a:k})}return}
+ if(n>10&&s<10){g.save();if(s==5&&u<.3){const X=-300+2700*out((u+1/30)/.3,3);g.beginPath();g.moveTo(-600,0);g.lineTo(X+250,0);g.lineTo(X-250,H);g.lineTo(-600,H);g.clip()}g.fillStyle='#f6f3ec';g.fillRect(0,0,W,H);
+  const e=out(u/.32),d=s%2?1:-1,z=1.22-.22*e+.025*u;og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);glyph(og,String(n),1130,{z,fill:'#000'});og.globalCompositeOperation='source-in';cover(og,plan.in[s-5],150-d*160*(1-e),0,1620,H,1+.06*u);g.drawImage(off,0,0);if(u<.12)glyph(g,String(n),1130,{z,fill:'#10131c',a:1-u/.12});g.restore();return}
+ if(n>10){const L=plan.bg[s-10],m=L.length,w=W/m;L.forEach((p,i)=>{g.save();g.beginPath();g.rect(i*w+(i?4:0),0,w-(i?4:0)-(i<m-1?4:0),H);g.clip();const y=m==1?0:(1-out((u-.07*i)/.34))*H*(i%2?1:-1);cover(g,p,i*w,y,w,H,m==1?1.16-.12*out(u/.5)+.03*u:1+.04*u);g.restore()});vign(.16,.58);
+  const o={z:slam(u,1.55,.28),spread:.5*(1-out(u/.3))},b=.55+.45*Math.exp(-u*3.2),x=String(n);glyph(g,x,560,{...o,fill:'rgba(6,8,14,.4)'});glyph(g,x,560,{...o,stroke:rgba(.55*b),lw:22,blur:50});rays(x,560,o,b);glyph(g,x,560,{...o,stroke:WH,lw:12});return}
+ if(n>3){const i=10-n,a=i?COLS[i-1]:1.5;wall(g,a+(COLS[i]-a)*out(u/.42,3)+.1*u,-18*u*(i%2?1:-1));vign(.34,.6);const o={z:slam(u,2.3,.26)*(1+.02*u)},b=.6+.4*Math.exp(-u*3),x=String(n),sz=n<10?900:800;glyph(g,x,sz,{...o,stroke:rgba(.6*b),lw:30,blur:80});rays(x,sz,o,.85*b);glyph(g,x,sz,{...o,fill:WH});return}
+ if(n>0){const i=3-n,k=(1-.35*u-i*.45)*.42;if(k>.02){wall(g,6.2+.3*(i+u));g.fillStyle=`rgba(6,8,14,${1-k})`;g.fillRect(0,0,W,H)}const last=i==2&&u>.72,sh=last?1-.72*out((u-.72)/.24,2):1,o={z:slam(u,2.8,.24)*(1+.05*u)*sh},b=.75+.5*Math.exp(-u*3)+.12*i,x=String(n);
+  if(i==2){const R=((520+330*u)*sh+120)*1.5,q=g.createRadialGradient(960,540,0,960,540,R);q.addColorStop(0,rgba(.8));q.addColorStop(.42,rgba(.28));q.addColorStop(1,rgba(0));g.fillStyle=q;g.fillRect(0,0,W,H)}
+  glyph(g,x,980,{...o,stroke:rgba(Math.min(1,.6*b)),lw:34,blur:90});rays(x,980,o,1.1*b,1+.25*i);glyph(g,x,980,i==2?{...o,fill:WH}:{...o,stroke:WH,lw:11+3*i});return}
+ /* 새해 */
+ const v=t-tot,Y=$('year').value||'',up=io((v-3.55)/.8),q=g.createRadialGradient(960,540,0,960,540,1200);q.addColorStop(0,rgba(.16));q.addColorStop(1,rgba(0));g.fillStyle=q;g.fillRect(0,0,W,H);
+ const cy=540-370*up,sz=fit(Y,650,1700),z=(1+1.9*(1-out(v/.42)))*(1+.012*Math.min(v,3.6))*(1-.58*up),o={y:cy,z,spread:.3*(1-out(v/.6))};rays(Y,sz,o,(1.25*Math.exp(-v*1.1)+.42)*(1-.5*up),1.3);
+ if(v<1.3){const k=out(v/1.3,3);g.strokeStyle=rgba(.8*(1-k));g.lineWidth=26*(1-k)+1;g.beginPath();g.arc(960,540,120+1250*k,0,TAU);g.stroke()}
+ for(const[a,b,c]of DUST){const R=(150+1150*b)*out(v/2.4,3)+18*v;g.fillStyle=c>.35?rgba(1):WH;g.globalAlpha=Math.max(0,(.35+.65*Math.abs(Math.sin(v*2.1+c*9)))*Math.min(1,v/.2)*(.85-.4*up));g.beginPath();g.arc(960+R*Math.cos(a*TAU)*1.25,540+R*Math.sin(a*TAU)*.75+2.6*v*v,1.6+4.2*c*c,0,TAU);g.fill()}g.globalAlpha=1;
+ glyph(g,Y,sz,{...o,stroke:rgba(.45),lw:34,blur:70});const f=io((v-3)/.75);
+ if(f<1){og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);glyph(og,Y,sz,{...o,fill:'#000'});og.globalCompositeOperation='source-in';og.drawImage(wallLayer(4+.22*Math.min(v,3.6)),0,0);g.drawImage(off,0,0);glyph(g,Y,sz,{...o,stroke:WH,lw:4,a:.9*(1-f)})}
+ if(f>0){g.save();g.beginPath();g.rect(0,0,-100+2150*f,H);g.clip();glyph(g,Y,sz,{...o,fill:WH});g.globalAlpha=.22;glyph(g,Y,sz,{...o,fill:rgba(1)});g.restore()}
+ const k=out((v-3.9)/.6);if(v>3.9){g.fillStyle=rgba(1);g.fillRect(960-210*k,292,420*k,3)}
+ const m=clamp((v-4)/2);if(m>0){og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);
+  if(mottoImg){const S=Math.min(600/mottoImg.height,1500/mottoImg.width),w=mottoImg.width*S,h=mottoImg.height*S;og.drawImage(mottoImg,960-w/2,625-h/2,w,h)}
+  else{const L=$('motto').value.split('\n').map(x=>x.trim()).filter(Boolean),S=L.length?Math.min(...L.map(x=>fit(x,130,1640)),L.length>2?96:130):0,vs=$('verse').value.trim(),y0=600-(L.length-1)*S*.66;L.forEach((x,i)=>glyph(og,x,S,{y:y0+i*S*1.32,fill:WH}));if(vs)glyph(og,vs,46,{y:y0+L.length*S*1.32+10,fill:rgba(1)})}
+  const e=m*1.3,G=og.createLinearGradient(260,330,560+800,930);G.addColorStop(clamp(e-.25),'#000');G.addColorStop(clamp(e),m>=1?'#000':'rgba(0,0,0,0)');og.globalCompositeOperation='destination-in';og.fillStyle=G;og.fillRect(0,0,W,H);g.drawImage(off,0,0)}
+ const l=out((v-6)/.9,3);if(l>0)brand(1000,l)}
+const wl=mk(W,H);function wallLayer(c){const x=wl.getContext('2d');x.fillStyle='#222';x.fillRect(0,0,W,H);wall(x,c);return wl}
+function fit(s,size,max){g.font=`900 ${size}px PB,sans-serif`;const w=g.measureText(s).width;return w>max?size*max/w:size}
+function brand(y,a,S=1){if(logoImg){const s=Math.min(320/logoImg.width,86/logoImg.height)*S,w=logoImg.width*s,h=logoImg.height*s;g.globalAlpha=a;g.drawImage(logoImg,960-w/2,y-h/2,w,h);g.globalAlpha=1}else{const c=$('church').value.trim();if(c)glyph(g,c,fit(c,40*S,1500),{y,fill:'#fff9ec',a:.9*a})}}
+function wait(){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='#06080e';g.fillRect(0,0,W,H);brand(540,.8,2)}
+/* ---------- 음악: 모두 계산으로 만듦 ---------- */
+function ac(){return AC||(AC=new(window.AudioContext||window.webkitAudioContext)())}
+async function music(){const tot=N();if(userBuf)return userBuf;if(synth&&synthLen==tot)return synth;const sr=48000,o=new OfflineAudioContext(2,sr*END(),sr),M=o.createGain();M.connect(o.destination);
+ const nb=o.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;const ir=o.createBuffer(2,sr*3,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/sr*2.2)}
+ const R=o.createConvolver();R.buffer=ir;const RG=o.createGain();RG.gain.value=.5;R.connect(RG);RG.connect(M);
+ const env=(t,a,d,p)=>{const e=o.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(p,t+a);e.gain.exponentialRampToValueAtTime(.0001,t+a+d);e.connect(M);e.connect(R);return e};
+ const boom=(t,p,f=95,d=.6)=>{const s=o.createOscillator();s.frequency.setValueAtTime(f,t);s.frequency.exponentialRampToValueAtTime(38,t+.16);s.connect(env(t,.003,d,p));s.start(t);s.stop(t+d+.1);const n=o.createBufferSource();n.buffer=nb;const F=o.createBiquadFilter();F.type='lowpass';F.frequency.value=900+1400*p;n.connect(F);F.connect(env(t,.001,.13,p*.6));n.start(t);n.stop(t+.3)};
+ const tick=(t,p)=>{const n=o.createBufferSource();n.buffer=nb;const F=o.createBiquadFilter();F.type='highpass';F.frequency.value=5200;n.connect(F);F.connect(env(t,.001,.05,p));n.start(t,.3);n.stop(t+.1)};
+ const pad=(t,d,fs,p,cut)=>{const e=o.createGain(),F=o.createBiquadFilter();F.type='lowpass';F.frequency.setValueAtTime(cut*.6,t);F.frequency.linearRampToValueAtTime(cut,t+d);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(p,t+Math.min(.5,d/3));e.gain.setValueAtTime(p,t+d-.25);e.gain.linearRampToValueAtTime(0,t+d);F.connect(e);e.connect(M);e.connect(R);for(const f of fs)for(const c of[-6,5]){const s=o.createOscillator();s.type='sawtooth';s.frequency.value=f;s.detune.value=c;s.connect(F);s.start(t);s.stop(t+d)}};
+ const C=[[73.4,146.8,220,293.7],[58.3,116.5,233.1,293.7],[87.3,174.6,220,261.6],[65.4,130.8,196,329.6]];
+ for(let s=0;s<tot;s++){const k=s/tot,l=tot-s;boom(s,l<=3?1:l<=10?.8:.42+.3*k);if(l>3)tick(s+.5,.06+.1*k);if(l<=10&&l>3){boom(s+.5,.32,120,.25);tick(s+.25,.08);tick(s+.75,.08)}}
+ for(let s=0,i=0;s<tot-.3;s+=2.5,i++)pad(s,Math.min(2.5,tot-.28-s),C[i%4],.022+.045*(s/tot),350+2600*(s/tot)**1.6);
+ {const t=Math.max(0,tot-3),n=o.createBufferSource();n.buffer=nb;n.loop=true;const F=o.createBiquadFilter(),e=o.createGain();F.type='bandpass';F.Q.value=1.2;F.frequency.setValueAtTime(300,t);F.frequency.exponentialRampToValueAtTime(6500,tot-.28);e.gain.setValueAtTime(.001,t);e.gain.exponentialRampToValueAtTime(.4,tot-.28);e.gain.linearRampToValueAtTime(0,tot-.22);n.connect(F);F.connect(e);e.connect(M);n.start(t);n.stop(tot)}
+ boom(tot,1,130,1.8);{const n=o.createBufferSource();n.buffer=nb;const F=o.createBiquadFilter();F.type='highpass';F.frequency.value=2500;n.connect(F);F.connect(env(tot,.002,1.6,.1));n.start(tot);n.stop(tot+2)}
+ pad(tot,5,[73.4,146.8,185,220,293.7,370,440],.075,3200);pad(tot+4.8,5,[73.4,146.8,220,293.7,370],.05,1500);[587.3,740,880,1174.7,1480].forEach((f,i)=>{const s=o.createOscillator();s.frequency.value=f;s.connect(env(tot+.1+i*.14,.004,2.6,.1));s.start(tot);s.stop(tot+4)});
+ M.gain.setValueAtTime(1,END()-1.6);M.gain.linearRampToValueAtTime(0,END()-.05);const b=await o.startRendering();let q=0,n0=Math.max(0,tot-12)*sr,n1=tot*sr;{const d=b.getChannelData(0);for(let i=n0;i<n1;i++)q+=d[i]*d[i]}const k=.13/Math.sqrt(q/(n1-n0));for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=.86*Math.tanh(k*d[i])}synth=b;synthLen=tot;return b}
+/* ---------- 재생 ---------- */
+function still(){if(!run)draw(T||Math.min(6.6,N()-3.4))}
+function lock(v){for(const e of $('form').querySelectorAll('input,select,textarea,button'))e.disabled=v;for(const i of['full','mid','rec'])$(i).disabled=v;$('play').textContent=v?'멈추기':'미리보기';$('bar').disabled=v}
+function stop(){if(src){try{src.stop()}catch{}src=null}if(run){cancelAnimationFrame(run.id);clearInterval(run.iv);run.wl?.release?.().catch(()=>{});run=null}if(recorder&&recorder.state!='inactive')recorder.stop();if(document.fullscreenElement)document.exitFullscreen();lock(false);T=T>=END()-.05?0:T;still()}
+async function start({from=0,at=null,dest=null}={}){if(run)return;const me=run={id:0};lock(true);const c=ac();await c.resume();const b=await music();if(run!==me)return;try{me.wl=await navigator.wakeLock?.request('screen')}catch{}if(run!==me){me.wl?.release?.();return}
+ let t0=null;const go=skip=>{src=c.createBufferSource();src.buffer=b;const v=c.createGain();src.connect(v);v.connect(dest||c.destination);if(userBuf){const e=c.currentTime+END()-skip;v.gain.setValueAtTime(1,Math.max(c.currentTime,e-2));v.gain.linearRampToValueAtTime(0,e)}const w=c.currentTime+.06;src.start(w,Math.min(skip+.06,b.duration));t0=w-skip-.06};if(at===null)go(from);
+ const step=()=>{if(run!==me)return;if(t0===null){const d=(at-Date.now())/1000;if(d>.08){if(!me.w){wait();me.w=1}const s=Math.ceil(d);say(`${s/3600|0}시간 ${(s/60|0)%60}분 ${s%60}초 뒤에 시작합니다. 이 화면을 그대로 두세요.`);return}say('');go(Math.max(0,-d))}
+  T=Math.max(0,c.currentTime-t0);if(T>=END()){T=END()-.02;draw(T);if(me.hold)return;return stop()}draw(T);$('bar').value=T/END()*1000};
+ const loop=()=>{step();if(run===me)me.id=requestAnimationFrame(loop)};loop();if(run===me)me.iv=setInterval(()=>{if(document.hidden)step()},200);return me}
+$('play').onclick=()=>run?stop():start({from:T>=END()-.1?0:T});$('bar').oninput=e=>{T=e.target.value/1000*END();still()};
+const fs=async()=>{try{await cv.requestFullscreen()}catch{say('이 기기에서는 전체 화면이 되지 않습니다. 영상 파일로 저장해서 쓰세요.')}};
+$('full').onclick=async()=>{await fs();const m=await start();if(m)m.hold=true};
+$('mid').onclick=async()=>{const d=new Date();d.setHours(24,0,0,0);let at=+d-N()*1000;await fs();const m=await start({at});if(m)m.hold=true};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&run&&run.hold)stop()});
+$('rec').onclick=async()=>{if(!window.MediaRecorder||!cv.captureStream)return say('이 브라우저는 저장이 되지 않습니다. 크롬에서 열어 주세요.');const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!type)return say('이 브라우저는 저장이 되지 않습니다. 크롬에서 열어 주세요.');
+ say('음악을 만드는 중입니다.');draw(0);await ac().resume();await music();const d=ac().createMediaStreamDestination(),st=cv.captureStream(30);d.stream.getAudioTracks().forEach(t=>st.addTrack(t));const parts=[];recorder=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:14e6,audioBitsPerSecond:192e3});
+ recorder.ondataavailable=e=>e.data.size&&parts.push(e.data);const full=END();recorder.onstop=()=>{st.getTracks().forEach(t=>t.stop());recorder=null;if(!done)return say('저장을 멈췄습니다.');const a=document.createElement('a'),x=type.includes('mp4')?'mp4':'webm';a.href=URL.createObjectURL(new Blob(parts,{type}));a.download=`송구영신_카운트다운_${$('year').value}.${x}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say(x=='mp4'?'저장했습니다. 내려받은 파일을 끝까지 한 번 틀어 보세요.':'WEBM 파일로 저장했습니다. 프로프리젠터나 파워포인트에서 열리지 않으면 크롬에서 이 파일을 틀거나 「전체 화면으로 틀기」를 쓰세요.')};let done=false;
+ T=0;recorder.start(1000);const m=await start({dest:d});if(!m)return;const iv=setInterval(()=>{if(run===m){say(`저장하는 중입니다 ${T|0}/${full}초. 이 창을 가리거나 닫지 마세요.`);done=T>=full-.5}else clearInterval(iv)},200)};
+for(const i of['year','motto','verse','church','phr','col'])$(i).addEventListener('input',still);$('len').onchange=()=>{T=0;$('bar').value=0;still()};
+document.fonts.load('900 100px PB','0123가').catch(()=>{}).then(still);
+</script></body></html>
