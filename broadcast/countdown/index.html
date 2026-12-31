@@ -15,10 +15,10 @@ input[type=text],textarea,select{width:100%;font:inherit;padding:10px 12px;borde
 footer{grid-column:1/-1;color:#5a6172;font-size:15px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#stage{top:0;background:#f4f1ea;padding:8px 0;z-index:2}}
 </style></head><body><main>
-<header><h1>송구영신 카운트다운 만들기</h1><p>올해 사진과 새해 표어를 넣으면 카운트다운 영상이 됩니다. 넣은 사진은 인터넷으로 보내지 않고 이 컴퓨터 안에서만 씁니다.</p></header>
+<header><h1>송구영신 카운트다운 만들기</h1><p>올해 사진과 새해 표어를 넣으면 카운트다운 영상이 되고, MP4 파일로 다운로드할 수 있습니다. 넣은 사진은 인터넷으로 보내지 않고 이 컴퓨터 안에서만 씁니다.</p></header>
 <section id="stage"><canvas id="cv" width="1920" height="1080" aria-label="카운트다운 미리보기"></canvas>
 <input id="bar" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
-<div class="row"><button id="play" class="main">미리보기</button><button id="full">전체 화면으로 틀기</button><button id="mid">자정에 맞춰 틀기</button><button id="rec">영상 파일로 저장</button></div>
+<div class="row"><button id="play" class="main">미리보기</button><button id="full">전체 화면으로 틀기</button><button id="mid">자정에 맞춰 틀기</button><button id="rec">영상 파일로 저장 (MP4 다운로드)</button></div>
 <div id="msg" role="status"></div></section>
 <section id="form">
 <fieldset><legend>1. 사진</legend><label for="folder">사진 폴더째 넣기</label><input id="folder" type="file" webkitdirectory multiple><label for="photos">사진 골라 넣기</label><input id="photos" type="file" accept="image/*" multiple><small>얼굴이 크고 또렷한 사진 20~40장이 좋습니다. 사진을 누르면 빠집니다.</small><div id="thumbs"></div></fieldset>
