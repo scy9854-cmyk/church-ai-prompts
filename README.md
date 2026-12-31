@@ -30,7 +30,7 @@
 |---|---|---|---|---|---|---|
 | [예배 스트리밍 준비 버튼](broadcast/live-stream-button/) | 예배마다 라이브 제목·썸네일·공개 설정을 손으로 넣는다 | 맥, OBS, 유튜브 채널 관리 계정, 구글 클라우드(유튜브 API) | 구글 클라우드(유튜브 API) | 어려움 | 검증됨 | 제작 예정 |
 | [라이브 뒤 설교본만 업로드](broadcast/sermon-upload/) | 녹화에서 설교만 잘라 올리는 일을 매번 손으로 한다 | 늘 켜 둔 컴퓨터, 녹화 폴더, 크롬+Claude in Chrome, 음성 인식 | 크롬 조작 · 영상 도구 | 어려움 | 검증됨 | 제작 예정 |
-| [송구영신 카운트다운 만들기](broadcast/countdown/) | 사진 폴더와 새해 표어를 넣으면 카운트다운 영상이 된다. [바로 열기](https://scy9854-cmyk.github.io/church-ai-prompts/broadcast/countdown/) | 사진, 표어 | 컴퓨터 크롬(설치 없음) | 쉬움 | 맥에서 시험 | |
+| [송구영신 카운트다운 만들기](broadcast/countdown/) | 사진 폴더와 새해 표어를 넣으면 카운트다운 영상이 된다. [바로 열기](https://scy9854-cmyk.github.io/church-ai-prompts/broadcast/countdown/) | 사진, 표어 | 컴퓨터 크롬(설치 없음) | 쉬움 | 맥에서 시험 | [보기](https://youtu.be/SVC7FeVjRcw) |
 | [송구영신 영상 · 3D 교회 엔딩](broadcast/church-yearend-video/) | 한 해 사진을 창문에 담은 우리 교회 입체 영상과 결산영상을 만든다 | 교회 건물 사진, 한 해 사진 폴더, 클로드 코드 | 블렌더(무료)·영상 도구 | 보통 | 검증됨 | [보기](https://youtu.be/ZbfpL7LH-9Q) |
 | [설교 쇼츠](broadcast/sermon-shorts/) | 설교 영상에서 세로 쇼츠를 매주 뽑는다 | 설교 영상 파일, 무료 배경음악, 클로드 코드 | 영상 도구 | 보통 | 검증됨 | 제작 예정 |
 | [예배 썸네일 한 벌](broadcast/thumbnail-set/) | 주보와 찬양 콘티를 읽어 예배마다 색이 다른 썸네일 9종을 만든다. 옮겨 적지 않는다 | 클로드 코드, 크롬, 주보 파일(캔바·포토샵 필요 없음) | 크롬 프로그램 | 쉬움 | 맥 한 대에서 견본 주보로 시험함(윈도우·예약 실제 시각은 시험 전) | 제작 예정 |
