@@ -14,6 +14,7 @@
   ./studio learn <자막 파일이나 폴더> …   쓰던 .pro·.probundle을 「본」으로 읽어 목록과 그림으로
   ./studio frames <예배 영상 파일> [초]   방송에서 자막 자리가 바뀐 순간을 시각과 함께 그림으로(기본 10초마다)
   ./studio make 이번주/자막.json [--to pp|folder] [--overwrite]   본에서 글자만 바꿔 만들기(--to가 없으면 그림만)
+  쓰던 예배 PPT도 됨: learn에 .pptx를 주고, 자막.json의 from에 그 이름을 적어 make --to folder
   ./studio same <자막> <자막>            두 자막을 맞대어 글이 다른 장 보기
 """
 import json
@@ -254,6 +255,27 @@ def save(path, to, overwrite):
         print("  볼 것:", n)
 
 
+def _from_ppt(path):
+    with open(path, encoding="utf-8") as f:
+        return str(json.load(f).get("from", "")).lower().endswith(".pptx")
+
+
+def ppt(cmd, a):
+    """쓰던 예배 PPT에서 글자만 바꾸기(프로프리젠터가 없어도 됨)"""
+    import reuse
+    import reuse_ppt
+    try:
+        if cmd == "learn":
+            reuse_ppt.learn(a[1:])
+        else:
+            where = a[a.index("--to") + 1] if "--to" in a else "preview"
+            if where not in ("folder", "preview"):
+                sys.exit("쓰던 PPT에서 만든 것은 --to folder로 저장합니다.")
+            reuse_ppt.make(a[1], where, "--overwrite" in a, next(filter(None, map(reuse.fonts.font_file, reuse.fonts.FONTS)), None))
+    except ValueError as e:
+        sys.exit(f"❌ {e}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     cmd = a[0] if a else ""
@@ -276,6 +298,8 @@ if __name__ == "__main__":
         if where not in ("pp", "bundle", "folder", "ppt"):
             sys.exit("어디에 저장할지 적어 주세요: --to pp | bundle | folder | ppt")
         save(a[1], where, "--overwrite" in a)
+    elif len(a) > 1 and (cmd == "learn" and all(x.lower().endswith(".pptx") for x in a[1:]) or cmd == "make" and _from_ppt(a[1])):
+        ppt(cmd, a)
     elif cmd in ("learn", "make", "same", "frames") and len(a) > 1:
         import reuse
         if cmd == "same" and len(a) == 3:
